@@ -98,6 +98,22 @@ Part A, Bazel as the hash-based selector:
 3. **Rebuild versus rerun (H3).** `scripts/rebuild-study.py` replays the history in one kept worktree. At each commit `bazel test //...` runs with the build event log, which gives the modules that ran a `SwiftCompile` action and the test targets that ran rather than came from cache. `swift build --build-tests -v` then gives the modules SwiftPM recompiled. Bazel caches a test by its built binary, so it reports two numbers: the targets whose inputs changed (target-determinator, before building) and the tests that actually reran (after building, skipped when the linked binary is byte-identical).
 4. **Selector.** `tsel/selectors/hash_cache.py` (moved out of `planned.py`) produces the same `selections.jsonl` rows, so `analyze.py` scores it alongside the others.
 
+### Public SwiftPM subjects (plan, 2026-12-02)
+
+The public subjects have no Bazel build, so one is generated at every revision studied. `rules_swift_package_manager` supplies the external packages. Build files for a subject's own targets come from `swift_gazelle_plugin`, the Gazelle plugin that used to ship with it.
+
+1. Order: swift-argument-parser (no C targets), hummingbird, then swift-nio (C shims).
+2. At a revision, the generated files (`MODULE.bazel`, `.bazelversion`, BUILD files) are written into a scratch worktree and never committed to the subject. A generated target that does not build is fixed in the generator, by a rule that applies to every revision. Hand fixes are listed below with the reason.
+3. The Gazelle plugin works from directories and does not read `Package.swift`. Where that loses something the manifest says (custom paths, excluded files, resources, executables that tests run), build files are written from `swift package dump-package` instead, and the subject's row says which generator made it.
+4. Selection: `bazel-diff generate-hashes` at base and at head, each after generating the files, then `bazel-diff get-impacted-targets`, keeping test targets. target-determinator is not used here, because it checks out revisions itself and would not see the generated files.
+5. Deciding overhead is generation plus hashing at both revisions plus the comparison. The hashes of a base that was the previous head are still recomputed, as a run on a fresh machine would.
+6. Baseline: `bazel query 'kind(".*_test", rdeps(//..., set(<changed files>)))'` at head. Deleted files and files Bazel does not know are dropped from the set and counted.
+7. The rows are written under `hash-cache-generated` and `bazel-rdeps`, beside the other selectors, and scored against the same oracle record.
+
+What the run should show: whether Bazel avoids the commits where the package graph runs everything (a CI file, a script, a file no target owns), and whether that costs safety. The risk is an undeclared input, such as a snapshot a test reads from the source tree. The oracle decides what is a miss. A generated build is as good as its declared inputs, so misses that come from the generator are labelled apart from misses of input hashing.
+
+Hand fixes: none yet.
+
 Part B, Bazel-native subjects: public Swift projects that build with `rules_swift` or `rules_apple`, have real test targets and history, and build on the study Mac.
 
 ## Compiler-index cost (H4)

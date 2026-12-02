@@ -58,6 +58,10 @@ tsel select ../subjects/civitas HEAD~1 HEAD --selector hash-cache
 scripts/rebuild-study.py ../subjects/civitas <end commit> 28 results/macos/civitas-rebuild   # rebuild versus rerun per edit
 ```
 
+### Generated Bazel builds for SwiftPM subjects (planned)
+
+Needs `bazelisk` and the `bazel-diff` binary for your platform from https://github.com/Tinder/bazel-diff/releases, saved as `~/.cache/tsel/bin/bazel-diff` or named by `$TSEL_BAZEL_DIFF`. No Java is needed. The plan is in [method.md](method.md), "Public SwiftPM subjects".
+
 ## Traps
 
 ```bash
