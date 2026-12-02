@@ -15,3 +15,17 @@ interface-only  commits=300 share=0.52 empty=81 test_s=2369/4319 overhead_s=8 fa
     missed: ne-to-eq Sources/ArgumentParser/Usage/HelpGenerator.swift:299 killers=['ArgumentParserEndToEndTests', 'ArgumentParserExampleTests', 'ArgumentParserPackageManagerTests', 'ArgumentParserUnitTests']
     missed: false-to-true Examples/count-lines/CountLines.swift:27 killers=['ArgumentParserExampleTests', 'ArgumentParserGenerateDoccReferenceTests', 'ArgumentParserGenerateManualTests']
     missed: plus-one Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:136 killers=['ArgumentParserGenerateDoccReferenceTests']
+hash-cache-generated commits=300 share=0.51 empty=119 test_s=2253/4319 overhead_s=1200 fallback_commits=0 real_missed=0 mutants_missed=6/104
+    missed: false-to-true Examples/count-lines/CountLines.swift:27 killers=['ArgumentParserExampleTests', 'ArgumentParserGenerateDoccReferenceTests', 'ArgumentParserGenerateManualTests']
+    missed: plus-one Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:136 killers=['ArgumentParserGenerateDoccReferenceTests']
+    missed: drop-not Tools/generate-manual/Extensions/ArgumentParser+MDoc.swift:36 killers=['ArgumentParserGenerateManualTests']
+    missed: lt-to-le Tools/generate-manual/DSL/Name.swift:22 killers=['ArgumentParserGenerateManualTests']
+    missed: false-to-true Tools/generate-manual/DSL/SinglePageDescription.swift:85 killers=['ArgumentParserGenerateManualTests']
+    missed: drop-not Tools/generate-manual/DSL/SinglePageDescription.swift:55 killers=['ArgumentParserGenerateManualTests']
+bazel-rdeps     commits=300 share=0.51 empty=119 test_s=2251/4319 overhead_s=649 fallback_commits=0 real_missed=0 mutants_missed=6/104
+    missed: false-to-true Examples/count-lines/CountLines.swift:27 killers=['ArgumentParserExampleTests', 'ArgumentParserGenerateDoccReferenceTests', 'ArgumentParserGenerateManualTests']
+    missed: plus-one Tools/generate-docc-reference/Extensions/ArgumentParser+Markdown.swift:136 killers=['ArgumentParserGenerateDoccReferenceTests']
+    missed: drop-not Tools/generate-manual/Extensions/ArgumentParser+MDoc.swift:36 killers=['ArgumentParserGenerateManualTests']
+    missed: lt-to-le Tools/generate-manual/DSL/Name.swift:22 killers=['ArgumentParserGenerateManualTests']
+    missed: false-to-true Tools/generate-manual/DSL/SinglePageDescription.swift:85 killers=['ArgumentParserGenerateManualTests']
+    missed: drop-not Tools/generate-manual/DSL/SinglePageDescription.swift:55 killers=['ArgumentParserGenerateManualTests']

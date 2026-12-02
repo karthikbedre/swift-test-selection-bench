@@ -58,9 +58,14 @@ tsel select ../subjects/civitas HEAD~1 HEAD --selector hash-cache
 scripts/rebuild-study.py ../subjects/civitas <end commit> 28 results/macos/civitas-rebuild   # rebuild versus rerun per edit
 ```
 
-### Generated Bazel builds for SwiftPM subjects (planned)
+### Generated Bazel builds for SwiftPM subjects
 
-Needs `bazelisk` and the `bazel-diff` binary for your platform from https://github.com/Tinder/bazel-diff/releases, saved as `~/.cache/tsel/bin/bazel-diff` or named by `$TSEL_BAZEL_DIFF`. No Java is needed. The plan is in [method.md](method.md), "Public SwiftPM subjects".
+Needs `bazelisk` and the `bazel-diff` binary for your platform from https://github.com/Tinder/bazel-diff/releases, saved as `~/.cache/tsel/bin/bazel-diff` or named by `$TSEL_BAZEL_DIFF`. No Java is needed (79.0.1 used here). The design is in [method.md](method.md), "Public SwiftPM subjects".
+
+```bash
+# adds both selectors to a finished run, keeping every other selection
+scripts/reselect.py ../subjects/swift-argument-parser results/macos/swift-argument-parser hash-cache-generated bazel-rdeps
+```
 
 ## Traps
 

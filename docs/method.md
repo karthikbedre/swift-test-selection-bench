@@ -112,7 +112,13 @@ The public subjects have no Bazel build, so one is generated at every revision s
 
 What the run should show: whether Bazel avoids the commits where the package graph runs everything (a CI file, a script, a file no target owns), and whether that costs safety. The risk is an undeclared input, such as a snapshot a test reads from the source tree. The oracle decides what is a miss. A generated build is as good as its declared inputs, so misses that come from the generator are labelled apart from misses of input hashing.
 
-Hand fixes: none yet.
+Which generator: `tsel/bazelgen.py`, from `swift package dump-package` (rule 3). `swift_gazelle_plugin` 0.2.2 was tried first on swift-argument-parser. It needed a newer `aspect_bazel_lib` to load on Bazel 9, then turned the `ArgumentParser` library into a `swift_binary`, gave modules hyphenated names, put subfolders in packages of their own and left out their sources, and knew nothing of the resources in the manifest.
+
+Hand fixes:
+
+- swift-argument-parser: none per revision. The generator adds a `Bundle.module` accessor for targets with resources, because SwiftPM writes one and Bazel does not. Every 30th of the 300 commits (10 in all) was built with `bazel build //...`, and all 10 built. Command plugins have no Bazel counterpart and are left out.
+
+Undeclared inputs: the generated build declares what the manifest declares. Two kinds of input are not in this manifest, a built executable that a test runs as a separate process and a snapshot folder the manifest excludes but the tests open by source path. Selections follow from that, and a project that wrote its own Bazel build would have to declare both. Misses that come from them are counted as misses, and named as undeclared inputs.
 
 Part B, Bazel-native subjects: public Swift projects that build with `rules_swift` or `rules_apple`, have real test targets and history, and build on the study Mac.
 
