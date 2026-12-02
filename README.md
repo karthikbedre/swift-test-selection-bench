@@ -4,7 +4,7 @@ An independent benchmark of change-based test selection for Swift: which tests c
 
 When a pull request changes a few files in a codebase split into many Swift packages, most tests cannot be affected, yet continuous integration often runs all of them. This repository measures five ways of choosing the tests to run, on the same pinned commits, and judges each for safety (never skipping a test that would fail), precision (not running tests that could not fail) and overhead (time spent deciding). It publishes the selectors, the harness, trap packages and every result, so tool authors can check their own selectors.
 
-> **Status.** Results from one Apple silicon Mac are complete for four subjects ([report](results/macos/REPORT.md)). Linux runs were a pilot only. Vapor, swift-composable-architecture, swift-syntax and Bazel on public repositories are still to come.
+> **Status.** Results from one Apple silicon Mac are complete for four subjects ([report](results/macos/REPORT.md)). Linux runs were a pilot only. Vapor, swift-composable-architecture, swift-syntax and the remaining traps are still to come.
 
 ## Contents
 
@@ -29,21 +29,24 @@ The study began with one hypothesis: a Tree-sitter selector that stays inside th
 
 Measured on an Apple M6 Mac mini (16 GB, macOS 27.0, Xcode 27.2, Swift 6.4.2). Shares are of test targets. A seeded bug is missed when a selector skips every test that catches it.
 
-| Subject | Commits | Package graph | Tree-sitter | Compiler index | Graph runs everything |
-|---|---|---|---|---|---|
-| swift-argument-parser | 300 | 0.71 | 0.68 | 0.66 | 25% of commits |
-| swift-nio | 100 | 0.67 | 0.63 | 0.61 | 38% |
-| Hummingbird | 100 | 0.87 | 0.87 | 0.85 | 62% |
-| Civitas (controlled edits) | 28 | 0.71 | 0.55 | 0.37 | 11% |
+| Subject | Commits | Package graph | Tree-sitter | Compiler index | Bazel hashing | Graph runs everything |
+|---|---|---|---|---|---|---|
+| swift-argument-parser | 300 | 0.71 | 0.68 | 0.66 | 0.51 | 25% of commits |
+| swift-nio | 100 | 0.70 | 0.66 | 0.64 | 0.44 | 38% |
+| Hummingbird | 100 | 0.87 | 0.87 | 0.85 | 0.33 | 62% |
+| Civitas (controlled edits) | 28 | 0.71 | 0.55 | 0.37 | 0.60 | 11% |
+
+Civitas has its own Bazel build. For the public repositories one is generated from the manifest at every revision ([method](docs/method.md)), so it declares what the manifest declares and no more.
 
 1. **Files that are not Swift dominate.** The package graph runs every test on 25 to 62 percent of real commits, because a continuous integration file, a build setting, the manifest or a file no target owns changed.
 2. **On real history the selectors converge at target level.** Tree-sitter and the compiler index choose only a few percent fewer test targets than the package graph. In controlled single edits the compiler index is far more precise.
 3. **Tree-sitter rarely narrows.** The names a private or body edit reaches spread through the changed module to common names such as `body`, `register` or `update`, which nearly every dependent spells.
-4. **The compiler index pays for its own build.** Net test time saved after its indexed builds: about 800 s over 300 swift-argument-parser commits and 2,400 s over 100 swift-nio commits. Most of its deciding time is the build, which a continuous integration build with indexing on would already cover.
+4. **The compiler index pays for its own build.** Net test time saved after its indexed builds: about 800 s over 300 swift-argument-parser commits and 2,300 s over 100 swift-nio commits. Most of its deciding time is the build, which a continuous integration build with indexing on would already cover.
 5. **Bazel rebuilds less but reruns the same tests.** After a body edit, Bazel and SwiftPM recompile only the edited module, yet Bazel reruns every dependent test unless the linked binary comes out byte-identical. A new private declaration recompiles every dependent, because test builds export private declarations. Bazel's input hashing selects the same targets as the package graph for source edits and nothing for edits to files that are not build inputs.
 6. **Test-class selection helps modestly on real history.** Inside the selected targets, choosing test classes cuts class test time against the package graph by 6 to 27 percent on the three public repositories (more in Civitas's controlled edits), with the compiler index ahead of Tree-sitter in every subject.
 7. **Some failures defeat every graph-based selector.** In swift-argument-parser, two seeded bugs were caught only by tests that run a built executable as a separate process with no declared dependency (trap T021). The compiler index also misses a protocol default called through string interpolation (T001) and keys written by synthesized `Codable` code (T002). Tree-sitter catches both.
-8. **"Only interface changes matter downstream" is unsafe.** A variant that skips dependents for body and private edits misses seeded bugs in two of four subjects.
+8. **On real history Bazel's gain comes from files that are not build inputs, and it inherits the manifest's blind spots.** Bazel selects 0.33 to 0.51 of test targets on the three public repositories against 0.70 to 0.87 for the package graph, because a change to a continuous integration file, a script or a benchmark selects nothing. It misses no seeded bug in swift-nio (15 caught) or Hummingbird (19), and 6 of 104 in swift-argument-parser, all in programs that tests run as a separate process and no manifest dependency declares. The package graph misses 2 of those 6. It caught the other 4 only because the same commits changed snapshot files in a test folder.
+9. **"Only interface changes matter downstream" is unsafe.** A variant that skips dependents for body and private edits misses seeded bugs in two of four subjects.
 
 Full tables, including deciding time, fallbacks and per-edit results: [results/macos/REPORT.md](results/macos/REPORT.md).
 
@@ -133,7 +136,7 @@ tests/                    unit tests
 - Seeded bugs stand in for real faults, and some subjects have few that any test catches (4 in Civitas, 15 in swift-nio). The only real failures in the Mac runs are two `NIOCoreTests` hangs at real swift-nio commits.
 - Civitas edits are synthetic, and the app is built for macOS with a one-file shim for iOS-only SwiftUI modifiers.
 - swift-nio needs swift-system pinned to 1.6.6, because it commits no `Package.resolved` and newer swift-system versions clash with its tests.
-- About 4 percent of swift-nio class results and 3 percent of Hummingbird's had no matching class in the source reader and are left out for every selector.
+- The generated Bazel builds resolve external dependencies to current versions, because the subjects commit no lock file, so dependency updates in the history are not measured.
 
 More in [docs/method.md](docs/method.md#threats-to-validity).
 
