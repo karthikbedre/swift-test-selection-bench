@@ -117,6 +117,9 @@ Which generator: `tsel/bazelgen.py`, from `swift package dump-package` (rule 3).
 Hand fixes:
 
 - swift-argument-parser: none per revision. The generator adds a `Bundle.module` accessor for targets with resources, because SwiftPM writes one and Bazel does not. Every 30th of the 300 commits (10 in all) was built with `bazel build //...`, and all 10 built. Command plugins have no Bazel counterpart and are left out.
+- hummingbird: none per revision. The generator reads package traits (default traits on), strict memory safety and the lock file `swift package resolve` writes. Every 10th of the 100 commits (10 in all) was built, and all 10 built with every external package.
+
+Dependency versions: the subjects commit no lock file, so the generated build resolves one, kept from revision to revision as a committed file would be, and it holds the versions current on the day of the run. A commit that raises a minimum version the lock file already satisfies changes no input and selects nothing (checked by hand: changing the swift-log pin does impact the test targets). Old dependency versions are not reconstructed, for this selector or for the oracle. A change to a dependency's traits alone also selected nothing on one commit, and that may be a gap in the generated build.
 
 Undeclared inputs: the generated build declares what the manifest declares. Two kinds of input are not in this manifest, a built executable that a test runs as a separate process and a snapshot folder the manifest excludes but the tests open by source path. Selections follow from that, and a project that wrote its own Bazel build would have to declare both. Misses that come from them are counted as misses, and named as undeclared inputs.
 
