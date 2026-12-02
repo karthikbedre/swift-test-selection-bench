@@ -3,8 +3,9 @@
 Run once per commit; every selector is then scored offline against the same record, so a
 selector's misses and its time saved come from one set of test runs.
 
-Needs the subject's Swift toolchain (Linux container or macOS). A target counts as running zero
-tests only when neither XCTest nor swift-testing reports running any.
+Needs the subject's Swift toolchain (Linux container or macOS). When a passing run shows no XCTest or
+swift-testing test, `swift test list` decides: listed tests that did not run are a harness error, and
+the revision is left out of the scores.
 """
 from __future__ import annotations
 
@@ -84,6 +85,42 @@ def _tail(log: str) -> str:
 XCTEST_CASE = re.compile(r"Test Case '-\[(\w+)\.(\w+) (\w+)\]' (passed|failed|skipped) \((\d+\.\d+) seconds\)")
 
 
+# any platform: macOS prints -[Target.Class test], Linux prints Class.test
+CASE_DONE = re.compile(r"Test Case '[^']+' (?:passed|failed|skipped) \(")
+SWIFT_TESTING_RUN = re.compile(r"Test run with (\d+) tests?")
+
+
+def count_ran(log: str) -> int:
+    """Test cases a log shows running, under XCTest and swift-testing together.
+
+    XCTest prints "Executed 0 tests" for empty wrapper suites even when tests ran, so count cases.
+    """
+    swift_testing = max((int(n) for n in SWIFT_TESTING_RUN.findall(log)), default=0)
+    return len(CASE_DONE.findall(log)) + swift_testing
+
+
+def count_listed(target: str, listing: str) -> int:
+    """Tests `swift test list` reports for one target (lines such as `Target.Suite/test`)."""
+    return sum(1 for line in listing.splitlines() if line.startswith(target + "."))
+
+
+def empty_run(target: str, listing: str | None) -> dict:
+    """What to record when a target passed without running a test. A target with listed tests should have
+    run them, so that is an error of the harness and not a pass. Without a listing nothing is proven."""
+    if listing is None:
+        return {"harness_error": "ran no tests and swift test list failed"}
+    listed = count_listed(target, listing)
+    if listed:
+        return {"harness_error": f"ran none of {listed} listed tests"}
+    return {"zero_tests": True}
+
+
+def usable(record: dict | None) -> bool:
+    """Whether a revision can be scored: every package built, and no target's run was a harness error."""
+    return (bool(record) and all(b["code"] == 0 for b in record["build"].values())
+            and not any("harness_error" in e for e in record["targets"].values()))
+
+
 def unit_results(target: str, log: str, xml_path: Path) -> dict[str, dict]:
     """Per test class: tests run, tests failed, seconds. XCTest from console lines, swift-testing from XML."""
     units: dict[str, dict] = {}
@@ -157,11 +194,10 @@ def run_oracle(repo: str, rev: str, out_path: str, package_dirs: list[str] | Non
                 again = [_run(cmd, str(wt / t.package_dir), min(timeout, TEST_TIMEOUT))[0] for _ in range(reruns)]
                 entry["flaky"] = any(c == 0 for c in again)
                 entry["log_tail"] = _tail(log)
-            # XCTest prints "Executed 0 tests" for empty wrapper suites even when tests ran, so count cases
-            xctest_ran = len(XCTEST_CASE.findall(log))
-            swift_testing_ran = max((int(n) for n in re.findall(r"Test run with (\d+) tests?", log)), default=0)
-            if code == 0 and xctest_ran == 0 and swift_testing_ran == 0:
-                entry["zero_tests"] = True   # a run of zero tests counts as a failure of the harness
+            if code == 0 and count_ran(log) == 0:
+                list_code, _, listing = _run(["swift", "test", "list", "--skip-build"], str(wt / t.package_dir),
+                                             min(timeout, TEST_TIMEOUT))
+                entry.update(empty_run(t.name, listing if list_code == 0 else None))
             record["targets"][tid] = entry
         Path(out_path).parent.mkdir(parents=True, exist_ok=True)
         with open(out_path, "a") as fh:
