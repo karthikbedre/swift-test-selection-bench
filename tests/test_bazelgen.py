@@ -1,7 +1,7 @@
 """The generated Bazel build, read from a manifest dump. No Bazel or Swift toolchain needed."""
 from __future__ import annotations
 
-from tsel.bazelgen import build_file, module_name, repo_name
+from tsel.bazelgen import build_file, default_traits, holds, module_name, repo_name
 
 DUMP = {
     "name": "demo-kit", "toolsVersion": {"_version": "5.9.0"}, "platforms": [],
@@ -58,3 +58,14 @@ def test_test_targets_keep_declared_resources_and_test_only_helpers(tmp_path):
 def test_names():
     assert module_name("generate-manual") == "generate_manual"
     assert repo_name("Swift-Log") == "swiftpkg_swift_log"
+
+
+def test_default_traits_and_conditions():
+    dump = {"traits": [{"name": "A", "enabledTraits": ["B"]}, {"name": "B", "enabledTraits": []},
+                       {"name": "C", "enabledTraits": []}, {"name": "default", "enabledTraits": ["A"]}]}
+    on = default_traits(dump)
+    assert on == {"A", "B"}
+    assert holds({"platformNames": [], "traits": ["B"]}, on)
+    assert not holds({"platformNames": [], "traits": ["C"]}, on)
+    assert not holds({"platformNames": ["linux"]}, on)
+    assert holds(None, on)

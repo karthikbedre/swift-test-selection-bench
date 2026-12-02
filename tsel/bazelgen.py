@@ -91,12 +91,33 @@ def _globs(root: Path, d: str, entries: list[str]) -> list[str]:
     return out
 
 
-def _settings(t: dict) -> tuple[list[str], list[str]]:
+def default_traits(dump: dict) -> set[str]:
+    """The traits a build without --traits turns on: the default trait and everything it enables."""
+    enables = {x["name"]: x.get("enabledTraits", []) for x in dump.get("traits") or []}
+    on: set[str] = set()
+    todo = list(enables.get("default", []))
+    while todo:
+        n = todo.pop()
+        if n not in on:
+            on.add(n)
+            todo += enables.get(n, [])
+    return on
+
+
+def holds(cond: dict | None, traits: set[str]) -> bool:
+    """Whether a manifest condition is true on macOS with these traits."""
+    cond = cond or {}
+    if cond.get("platformNames") and "macos" not in cond["platformNames"]:
+        return False
+    return not cond.get("traits") or bool(traits & set(cond["traits"]))
+
+
+def _settings(t: dict, traits: set[str]) -> tuple[list[str], list[str]]:
     """(Swift flags, C defines) that hold on macOS."""
     swift, c = [], []
     for s in t.get("settings", []):
         cond = s.get("condition") or {}
-        if cond.get("platformNames") and "macos" not in cond["platformNames"]:
+        if not holds(cond, traits):
             continue
         if cond.get("config") == "release":
             continue
@@ -109,6 +130,8 @@ def _settings(t: dict) -> tuple[list[str], list[str]]:
                     swift += ["-enable-experimental-feature", val]
                 elif kind == "enableUpcomingFeature":
                     swift += ["-enable-upcoming-feature", val]
+                elif kind == "strictMemorySafety":
+                    swift.append("-strict-memory-safety")
                 elif kind == "unsafeFlags":
                     swift += list(val)
                 elif kind == "swiftLanguageMode":
@@ -143,6 +166,7 @@ def build_file(root: Path, dump: dict) -> tuple[str, dict[str, str], list[str], 
     notes: list[str] = []
     accessors: dict[str, str] = {}
     lang = _language(dump)
+    traits = default_traits(dump)
 
     def labels(t: dict) -> list[str]:
         out = []
@@ -151,8 +175,8 @@ def build_file(root: Path, dump: dict) -> tuple[str, dict[str, str], list[str], 
                 if kind not in d:
                     continue
                 name = d[kind][0]
-                cond = next((x for x in d[kind][1:] if isinstance(x, dict)), None) or {}
-                if cond.get("platformNames") and "macos" not in cond["platformNames"]:
+                cond = next((x for x in d[kind][1:] if isinstance(x, dict) and ("platformNames" in x or "traits" in x)), None)
+                if not holds(cond, traits):
                     continue
                 if kind != "product" and name in targets:
                     if targets[name]["type"] != "plugin":
@@ -194,7 +218,7 @@ def build_file(root: Path, dump: dict) -> tuple[str, dict[str, str], list[str], 
         skip = exclude + inner
         has_c = (root / d).is_dir() and any(f.suffix in (".c", ".cc", ".cpp", ".S", ".m") or f.name.endswith(".h")
                                             for f in (root / d).rglob("*")) and not any((root / d).rglob("*.swift"))
-        swift_flags, c_defs = _settings(t)
+        swift_flags, c_defs = _settings(t, traits)
         deps = labels(t)
         if has_c:
             inc = t.get("publicHeadersPath") or "include"
@@ -206,7 +230,7 @@ def build_file(root: Path, dump: dict) -> tuple[str, dict[str, str], list[str], 
                 "includes": q([_in(d, inc)]), "local_defines": q(c_defs), "deps": q(deps),
                 "aspect_hints": q([f":{name}_hint"])})
             continue
-        copts = swift_flags + ["-package-name", module_name(dump["name"])]
+        copts = swift_flags + [f"-D{x}" for x in sorted(traits)] + ["-package-name", module_name(dump["name"])]
         if "-swift-version" not in swift_flags:
             copts += ["-swift-version", lang]
         res = [r["path"] for r in t.get("resources", [])]
@@ -250,6 +274,10 @@ def generate(root: str | Path) -> list[str]:
     (root / "BUILD.bazel").write_text(text)
     module = MODULE
     if repos:
+        # a lock file for the external packages, kept from revision to revision like a committed one
+        r = subprocess.run(["swift", "package", "resolve"], cwd=root, capture_output=True, text=True, timeout=1200)
+        if r.returncode != 0:
+            raise RuntimeError(f"swift package resolve failed: {r.stderr.strip()[-300:]}")
         module += EXTERNAL.format(version=RSPM_VERSION, repos=", ".join(q(r) for r in sorted(repos)))
     (root / "MODULE.bazel").write_text(module)
     (root / ".bazelversion").write_text(BAZEL_VERSION + "\n")
