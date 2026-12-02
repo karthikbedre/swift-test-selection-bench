@@ -19,9 +19,11 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from tsel.oracle import usable
 
-ORDER = ["run-all", "package-graph", "tree-sitter", "compiler-index", "interface-only", "hash-cache"]
+ORDER = ["run-all", "package-graph", "tree-sitter", "compiler-index", "interface-only", "hash-cache", "hash-cache-generated",
+         "bazel-rdeps"]
 SHORT = {"run-all": "all", "package-graph": "graph", "tree-sitter": "tree-sitter", "compiler-index": "index",
-         "interface-only": "interface-only", "hash-cache": "Bazel hash"}
+         "interface-only": "interface-only", "hash-cache": "Bazel hash",
+         "hash-cache-generated": "Bazel hash (generated)", "bazel-rdeps": "Bazel rdeps (generated)"}
 
 
 def load(path: Path) -> list[dict]:
