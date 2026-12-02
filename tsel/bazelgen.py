@@ -18,6 +18,7 @@ import subprocess
 from pathlib import Path
 
 from .graph import DEFAULT_DIRS
+from .pins import apply_pins
 
 BAZEL_VERSION = "9.3.2"
 MODULE = """module(name = "subject")
@@ -278,6 +279,7 @@ def generate(root: str | Path) -> list[str]:
         r = subprocess.run(["swift", "package", "resolve"], cwd=root, capture_output=True, text=True, timeout=1200)
         if r.returncode != 0:
             raise RuntimeError(f"swift package resolve failed: {r.stderr.strip()[-300:]}")
+        apply_pins(str(root))            # the same pins the oracle builds with
         module += EXTERNAL.format(version=RSPM_VERSION, repos=", ".join(q(r) for r in sorted(repos)))
     (root / "MODULE.bazel").write_text(module)
     (root / ".bazelversion").write_text(BAZEL_VERSION + "\n")
