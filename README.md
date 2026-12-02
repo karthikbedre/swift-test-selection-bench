@@ -4,7 +4,7 @@ An independent benchmark of change-based test selection for Swift: which tests c
 
 When a pull request changes a few files in a codebase split into many Swift packages, most tests cannot be affected, yet continuous integration often runs all of them. This repository measures five ways of choosing the tests to run, on the same pinned commits, and judges each for safety (never skipping a test that would fail), precision (not running tests that could not fail) and overhead (time spent deciding). It publishes the selectors, the harness, trap packages and every result, so tool authors can check their own selectors.
 
-> **Status.** Results from one Apple silicon Mac are complete for four subjects ([report](results/macos/REPORT.md)). Linux runs were a pilot only. Vapor, swift-composable-architecture and swift-syntax, edits made by AI coding agents, and Bazel on public repositories are still to come.
+> **Status.** Results from one Apple silicon Mac are complete for four subjects ([report](results/macos/REPORT.md)). Linux runs were a pilot only. Vapor, swift-composable-architecture, swift-syntax and Bazel on public repositories are still to come.
 
 ## Contents
 

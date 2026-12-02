@@ -128,15 +128,6 @@ The pilot charged the compiler index a full indexed build of the base revision f
 
 Every failure is re-run twice; a test that passes on re-run is labelled flaky and excluded from misses.
 
-## Edits made by AI coding agents
-
-Agent-written changes may differ in shape from human ones: more files per commit, more cross-module edits, more added declarations, and more generated or reformatted code. Two sources:
-
-1. Public commits and pull requests in the subjects whose metadata marks them as agent-written (bot accounts, agent co-author trailers), compared with human commits in the same repositories over the same period.
-2. Agent edits generated on pinned commits from a fixed list of small tasks per subject (fix an issue, add an option, rename an API), with the agent, model, prompt and seed recorded.
-
-For both, report edit shape (files, declarations and targets touched, fallback triggers hit) and each selector's safety and precision, separately from human commits.
-
 ## Per-commit record
 
 For each commit and selector: tests selected, missed failures, tests that could not have failed, selection time, end-to-end time, and which fallback rules fired.
