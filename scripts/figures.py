@@ -24,6 +24,9 @@ import sys
 from collections import Counter
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tsel.oracle import usable
+
 import matplotlib
 
 matplotlib.use("Agg")
@@ -246,7 +249,7 @@ def fig6(root: Path, out: Path) -> None:
         n = 0
         for head, r in sel_rows.items():
             o = orc.get(head)
-            if r["kind"] != "real" or not o or any(b["code"] != 0 for b in o["build"].values()):
+            if r["kind"] != "real" or not usable(o):
                 continue
             known = {(t, u) for t, us in r["units_total"].items() for u in us}
             unit_secs = {(t, u): v["seconds"] for t, e in o["targets"].items() for u, v in e.get("units", {}).items()
