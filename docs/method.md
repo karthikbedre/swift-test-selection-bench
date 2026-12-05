@@ -98,6 +98,31 @@ Part A, Bazel as the hash-based selector:
 3. **Rebuild versus rerun (H3).** `scripts/rebuild-study.py` replays the history in one kept worktree. At each commit `bazel test //...` runs with the build event log, which gives the modules that ran a `SwiftCompile` action and the test targets that ran rather than came from cache. `swift build --build-tests -v` then gives the modules SwiftPM recompiled. Bazel caches a test by its built binary, so it reports two numbers: the targets whose inputs changed (target-determinator, before building) and the tests that actually reran (after building, skipped when the linked binary is byte-identical).
 4. **Selector.** `tsel/selectors/hash_cache.py` (moved out of `planned.py`) produces the same `selections.jsonl` rows, so `analyze.py` scores it alongside the others.
 
+### Public SwiftPM subjects (plan, 2026-12-02)
+
+The public subjects have no Bazel build, so one is generated at every revision studied. `rules_swift_package_manager` supplies the external packages. Build files for a subject's own targets come from `swift_gazelle_plugin`, the Gazelle plugin that used to ship with it.
+
+1. Order: swift-argument-parser (no C targets), hummingbird, then swift-nio (C shims).
+2. At a revision, the generated files (`MODULE.bazel`, `.bazelversion`, BUILD files) are written into a scratch worktree and never committed to the subject. A generated target that does not build is fixed in the generator, by a rule that applies to every revision. Hand fixes are listed below with the reason.
+3. The Gazelle plugin works from directories and does not read `Package.swift`. Where that loses something the manifest says (custom paths, excluded files, resources, executables that tests run), build files are written from `swift package dump-package` instead, and the subject's row says which generator made it.
+4. Selection: `bazel-diff generate-hashes` at base and at head, each after generating the files, then `bazel-diff get-impacted-targets`, keeping test targets. target-determinator is not used here, because it checks out revisions itself and would not see the generated files.
+5. Deciding overhead is generation plus hashing at both revisions plus the comparison. The hashes of a base that was the previous head are still recomputed, as a run on a fresh machine would.
+6. Baseline: `bazel query 'kind(".*_test", rdeps(//..., set(<changed files>)))'` at head. Deleted files and files Bazel does not know are dropped from the set and counted.
+7. The rows are written under `hash-cache-generated` and `bazel-rdeps`, beside the other selectors, and scored against the same oracle record.
+
+What the run should show: whether Bazel avoids the commits where the package graph runs everything (a CI file, a script, a file no target owns), and whether that costs safety. The risk is an undeclared input, such as a snapshot a test reads from the source tree. The oracle decides what is a miss. A generated build is as good as its declared inputs, so misses that come from the generator are labelled apart from misses of input hashing.
+
+Which generator: `tsel/bazelgen.py`, from `swift package dump-package` (rule 3). `swift_gazelle_plugin` 0.2.2 was tried first on swift-argument-parser. It needed a newer `aspect_bazel_lib` to load on Bazel 9, then turned the `ArgumentParser` library into a `swift_binary`, gave modules hyphenated names, put subfolders in packages of their own and left out their sources, and knew nothing of the resources in the manifest.
+
+Hand fixes:
+
+- swift-argument-parser: none per revision. The generator adds a `Bundle.module` accessor for targets with resources, because SwiftPM writes one and Bazel does not. Every 30th of the 300 commits (10 in all) was built with `bazel build //...`, and all 10 built. Command plugins have no Bazel counterpart and are left out.
+- hummingbird: none per revision. The generator reads package traits (default traits on), strict memory safety and the lock file `swift package resolve` writes. Every 10th of the 100 commits (10 in all) was built, and all 10 built with every external package.
+
+Dependency versions: the subjects commit no lock file, so the generated build resolves one, kept from revision to revision as a committed file would be, and it holds the versions current on the day of the run. A commit that raises a minimum version the lock file already satisfies changes no input and selects nothing (checked by hand: changing the swift-log pin does impact the test targets). Old dependency versions are not reconstructed, for this selector or for the oracle. A change to a dependency's traits alone also selected nothing on one commit, and that may be a gap in the generated build.
+
+Undeclared inputs: the generated build declares what the manifest declares. Two kinds of input are not in this manifest, a built executable that a test runs as a separate process and a snapshot folder the manifest excludes but the tests open by source path. Selections follow from that, and a project that wrote its own Bazel build would have to declare both. Misses that come from them are counted as misses, and named as undeclared inputs.
+
 Part B, Bazel-native subjects: public Swift projects that build with `rules_swift` or `rules_apple`, have real test targets and history, and build on the study Mac.
 
 ## Compiler-index cost (H4)
@@ -111,15 +136,6 @@ The pilot charged the compiler index a full indexed build of the base revision f
 3. **Traps.** 30 to 45 small packages in `traps/`, each one Swift trap with one test that must be selected. Third-party selectors run on them as black boxes.
 
 Every failure is re-run twice; a test that passes on re-run is labelled flaky and excluded from misses.
-
-## Edits made by AI coding agents
-
-Agent-written changes may differ in shape from human ones: more files per commit, more cross-module edits, more added declarations, and more generated or reformatted code. Two sources:
-
-1. Public commits and pull requests in the subjects whose metadata marks them as agent-written (bot accounts, agent co-author trailers), compared with human commits in the same repositories over the same period.
-2. Agent edits generated on pinned commits from a fixed list of small tasks per subject (fix an issue, add an option, rename an API), with the agent, model, prompt and seed recorded.
-
-For both, report edit shape (files, declarations and targets touched, fallback triggers hit) and each selector's safety and precision, separately from human commits.
 
 ## Per-commit record
 

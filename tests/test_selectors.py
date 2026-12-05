@@ -187,3 +187,20 @@ def test_version_specific_manifest_wins(tmp_path):
     assert manifest_path(str(repo), head, ".", version=(6, 4, 2)) == "Package@swift-5.6.swift"
     assert manifest_path(str(repo), head, ".", version=(5, 5, 0)) == "Package.swift"
     assert "OnlyInVersionedTests" in manifests_at(str(repo), head, ["."])["."]
+
+
+def test_a_target_named_in_dependencies_keeps_its_own_declaration():
+    from tsel.manifest import package_from_manifest
+    pkg = package_from_manifest("""
+import PackageDescription
+let core: Target.Dependency = .target(name: "Core")
+let package = Package(name: "P", targets: [
+    .target(name: "Base"),
+    .target(name: "Core", dependencies: ["Base"]),
+    .target(name: "Umbrella", dependencies: ["Core", .target(name: "Core", condition: .when(platforms: [.macOS]))]),
+    .testTarget(name: "UmbrellaTests", dependencies: [core, "Umbrella"]),
+])
+""", ".")
+    assert set(pkg.targets) == {"Base", "Core", "Umbrella", "UmbrellaTests"}
+    assert pkg.targets["Core"].dep_refs == [("byName", "Base")]
+    assert ("target", "Core") in pkg.targets["UmbrellaTests"].dep_refs

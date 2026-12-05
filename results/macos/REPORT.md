@@ -1,6 +1,16 @@
-> Updated 2026-12-02. Target-level runs: Civitas (28 edits), swift-argument-parser (300 commits), hummingbird (100), swift-nio (100). Test-class pass on the commits where the package graph narrowed. Rebuild study and traps. Vapor, swift-composable-architecture and swift-syntax are deferred, and so is Bazel on public repositories. Regenerate with `scripts/report.py results/macos`, which copies this note from `NOTES.md`.
+> Updated 2026-12-02. Target-level runs: Civitas (28 edits), swift-argument-parser (300 commits), hummingbird (100), swift-nio (100). Test-class pass on the commits where the package graph narrowed. Rebuild study and traps. Vapor, swift-composable-architecture and swift-syntax are deferred, and so are Bazel-native projects. Bazel selection on swift-argument-parser, hummingbird and swift-nio comes from a generated build. Regenerate with `scripts/report.py results/macos`, which copies this note from `NOTES.md`.
 
 > **Correction: the zero-test flag (2026-12-02).** Until now `oracle.jsonl` marked `zero_tests` on 1,866 target runs of swift-nio (13 of 16 targets) and 1,895 of swift-argument-parser (6 of 7 targets). The flag was wrong. XCTest prints "Executed 0 tests" for empty wrapper suites even when the selected tests ran, and the check in use during those two runs read that line as no tests. The check was fixed on 2026-11-18, after both runs, but the recorded flags stayed. Evidence that the tests ran: the later test-class pass reran 1,473 of the flagged runs and recorded tests in 1,460 of them (the other 13 belong to one swift-nio revision whose build failed in that pass), covering every flagged target. A fresh run on 2026-12-02 of nine of the flagged targets at the last studied commits matched `swift test list` test for test (for example 244 of 244 in ArgumentParserUnitTests and 197 of 197 in NIOFSIntegrationTests). The remaining flagged runs were not rerun. The stale flags are removed from the data. No score ever used them, so no number in this report changed. The oracle now asks `swift test list` whenever a passing run shows no tests, records a harness error when tests were listed, and such a revision is left out of every score.
+
+> **Bazel on swift-argument-parser (2026-12-02).** A Bazel build is generated from the manifest at every revision, and bazel-diff picks the test targets whose inputs changed. It selects 0.51 of test targets against 0.71 for the package graph, mostly because files that are not build inputs (CMake lists, old manifests, CI) select nothing. It misses 6 of 104 caught seeded bugs against 2 for the graph. All 6 sit in an example or tool that tests run as a separate process, which no manifest dependency declares. The graph caught the other 4 only because the same commits also changed snapshot files in the test target's folder. The plain `rdeps` query chose the same targets as hashing on 298 of 300 commits.
+
+> **Bazel on hummingbird (2026-12-02).** The same generated build selects 0.33 of test targets against 0.87 for the package graph, and misses none of the 19 caught seeded bugs. The graph runs everything on 62 of 100 commits. Bazel selects nothing on 53 of those, mostly CI files, benchmark code and version minimums the resolved lock file already satisfied. Dependencies resolve to current versions, so an update to a dependency is not measured as it would be in a project with a committed lock file. The `rdeps` query matched hashing on all 100 commits.
+
+> **Bazel on swift-nio (2026-12-02).** The generated build selects 0.44 of test targets against 0.70 for the package graph and misses none of the 15 caught seeded bugs. It chose the same targets as the graph on 62 commits and fewer on 38, and never more. The same swift-system pin as the oracle is applied. Every 10th commit (10 in all) was built, with no hand fixes.
+
+> **Correction: swift-nio package graph (2026-12-02).** Comparing Bazel with the graph showed the graph selecting fewer targets than Bazel on 33 commits. The reader of `Package.swift` took a target named inside another target's dependencies for a new declaration, which left swift-nio's `NIO` target without dependencies. The package graph, Tree-sitter, compiler index and interface-only selections of swift-nio were therefore too small (46 of 147 rows for the graph). They are recomputed, the shares rise by about 0.03 for the first three, and the compiler index's net saving over 100 commits falls from about 2,370 to 2,320 seconds. No selector misses a seeded bug before or after. The other subjects do not change: their graphs are identical under the old and the fixed reader. `scripts/check-manifest-reader.py` now compares the reader with `swift package dump-package` on every distinct manifest of a run. It finds no difference on swift-nio and Civitas, and only plugin, benchmark and other conditionally declared targets on the other two, none of them test targets.
+
+> **Correction: test-class reader (2026-12-02).** The class passes of swift-nio, hummingbird and Civitas ran before a fix to the class reader (classes found through base classes and paths with spaces), so 540 of 12,461 and 59 of 1,708 reported class results had no matching class and were left out. Their class selections are recomputed with the same reader as swift-argument-parser. No class result is left out now, and the test-class ranges do not change.
 
 # Results: macos
 
@@ -36,6 +46,8 @@ Apple M6, 16 GB, macOS 27.0 (26A425), Xcode 27.2 Build version 27B52, Swift 6.4.
 | tree-sitter | 0.87 | 1594 of 1841 s | 49 s (0.5 s per commit) | 86 | 8 | 0 of 19 |
 | index | 0.85 | 1545 of 1841 s | 278 s (2.8 s per commit) | 82 | 7 | 0 of 19 |
 | interface-only | 0.79 | 1461 of 1841 s | 2 s (0.0 s per commit) | 76 | 0 | 0 of 19 |
+| Bazel hash (generated) | 0.33 | 624 of 1841 s | 513 s (5.1 s per commit) | 32 | 0 | 0 of 19 |
+| Bazel rdeps (generated) | 0.33 | 624 of 1841 s | 304 s (3.0 s per commit) | 32 | 0 | 0 of 19 |
 
 ### swift-argument-parser
 
@@ -50,6 +62,8 @@ Apple M6, 16 GB, macOS 27.0 (26A425), Xcode 27.2 Build version 27B52, Swift 6.4.
 | tree-sitter | 0.68 | 3062 of 4319 s | 249 s (0.8 s per commit) | 153 | 88 | 2 of 104 |
 | index | 0.66 | 2929 of 4319 s | 588 s (2.0 s per commit) | 146 | 40 | 2 of 104 |
 | interface-only | 0.52 | 2369 of 4319 s | 8 s (0.0 s per commit) | 116 | 0 | 3 of 104 |
+| Bazel hash (generated) | 0.51 | 2253 of 4319 s | 1200 s (4.0 s per commit) | 94 | 0 | 6 of 104 |
+| Bazel rdeps (generated) | 0.51 | 2251 of 4319 s | 649 s (2.2 s per commit) | 92 | 0 | 6 of 104 |
 
 ### swift-nio
 
@@ -60,10 +74,12 @@ Apple M6, 16 GB, macOS 27.0 (26A425), Xcode 27.2 Build version 27B52, Swift 6.4.
 | Selector | Mean share of test targets | Test time selected | Deciding time | Selects everything | Falls back | Seeded bugs missed |
 |---|---|---|---|---|---|---|
 | all | 1.00 | 9827 of 9827 s | 0 s (0.0 s per commit) | 100 | 0 | 0 of 15 |
-| graph | 0.67 | 7456 of 9827 s | 2 s (0.0 s per commit) | 38 | 0 | 0 of 15 |
-| tree-sitter | 0.63 | 7062 of 9827 s | 344 s (3.4 s per commit) | 38 | 34 | 0 of 15 |
-| index | 0.61 | 6840 of 9827 s | 612 s (6.1 s per commit) | 38 | 25 | 0 of 15 |
-| interface-only | 0.54 | 6123 of 9827 s | 5 s (0.1 s per commit) | 38 | 0 | 0 of 15 |
+| graph | 0.70 | 7590 of 9827 s | 2 s (0.0 s per commit) | 38 | 0 | 0 of 15 |
+| tree-sitter | 0.66 | 7188 of 9827 s | 367 s (3.7 s per commit) | 38 | 34 | 0 of 15 |
+| index | 0.64 | 6963 of 9827 s | 542 s (5.4 s per commit) | 38 | 24 | 0 of 15 |
+| interface-only | 0.54 | 6152 of 9827 s | 5 s (0.1 s per commit) | 38 | 0 | 0 of 15 |
+| Bazel hash (generated) | 0.44 | 5514 of 9827 s | 817 s (8.2 s per commit) | 0 | 0 | 0 of 15 |
+| Bazel rdeps (generated) | 0.43 | 5459 of 9827 s | 430 s (4.3 s per commit) | 0 | 0 | 0 of 15 |
 
 ## Commits where the package graph runs everything (H5)
 
@@ -83,7 +99,7 @@ Index build is the incremental indexed build of each base. Query is the rest of 
 | civitas | 28 | 157 s | 6 s | 171 s | 565 s | +402 s | +559 s |
 | hummingbird | 100 | 212 s | 67 s | 411 s | 295 s | +17 s | +229 s |
 | swift-argument-parser | 300 | 517 s | 70 s | 772 s | 1389 s | +802 s | +1319 s |
-| swift-nio | 100 | 529 s | 83 s | 655 s | 2987 s | +2374 s | +2903 s |
+| swift-nio | 100 | 476 s | 66 s | 655 s | 2863 s | +2322 s | +2798 s |
 
 ## Civitas edit catalogue (H1, H2, H2b, H3, H7, H8)
 
@@ -162,15 +178,15 @@ Mean share of the 17 test targets by edit kind:
 
 ### hummingbird-classes
 
-28 commits and 17 caught seeded bugs with per-class results. 59 of 1708 reported class results had no matching class in the source and are left out.
+28 commits and 17 caught seeded bugs with per-class results. 0 of 1708 reported class results had no matching class in the source and are left out.
 
 | Selector | Share of targets | Share of classes | Class test time selected | Targets kept whole | Seeded bugs missed |
 |---|---|---|---|---|---|
-| all | 1.00 | 1.00 | 4122.6 of 4122.6 s | - | 0 of 17 |
-| graph | 0.89 | 0.92 | 3905.8 of 4122.6 s | - | 0 of 17 |
-| tree-sitter | 0.89 | 0.88 | 3652.2 of 4122.6 s | 0 of 100 | 0 of 17 |
-| index | 0.85 | 0.79 | 3366.1 of 4122.6 s | 0 of 95 | 0 of 17 |
-| interface-only | 0.62 | 0.71 | 3222.8 of 4122.6 s | - | 0 of 17 |
+| all | 1.00 | 1.00 | 4136.4 of 4136.4 s | - | 0 of 17 |
+| graph | 0.89 | 0.92 | 3919.4 of 4136.4 s | - | 0 of 17 |
+| tree-sitter | 0.89 | 0.87 | 3677.4 of 4136.4 s | 0 of 100 | 0 of 17 |
+| index | 0.85 | 0.78 | 3384.8 of 4136.4 s | 0 of 95 | 0 of 17 |
+| interface-only | 0.62 | 0.72 | 3234.3 of 4136.4 s | - | 0 of 17 |
 
 ### swift-argument-parser-classes
 
@@ -186,14 +202,14 @@ Mean share of the 17 test targets by edit kind:
 
 ### swift-nio-classes
 
-52 commits and 6 caught seeded bugs with per-class results. 540 of 12461 reported class results had no matching class in the source and are left out.
+52 commits and 6 caught seeded bugs with per-class results. 0 of 12461 reported class results had no matching class in the source and are left out.
 
 | Selector | Share of targets | Share of classes | Class test time selected | Targets kept whole | Seeded bugs missed |
 |---|---|---|---|---|---|
-| all | 1.00 | 1.00 | 2462.9 of 2462.9 s | - | 0 of 6 |
-| graph | 0.54 | 0.73 | 1908.4 of 2462.9 s | - | 0 of 6 |
-| tree-sitter | 0.46 | 0.62 | 1613.8 of 2462.9 s | 0 of 386 | 0 of 6 |
-| index | 0.45 | 0.57 | 1553.2 of 2462.9 s | 7 of 371 | 0 of 6 |
-| interface-only | 0.28 | 0.39 | 1074.8 of 2462.9 s | - | 0 of 6 |
+| all | 1.00 | 1.00 | 2574.0 of 2574.0 s | - | 0 of 6 |
+| graph | 0.60 | 0.75 | 1990.3 of 2574.0 s | - | 0 of 6 |
+| tree-sitter | 0.52 | 0.64 | 1684.9 of 2574.0 s | 0 of 430 | 0 of 6 |
+| index | 0.50 | 0.59 | 1622.2 of 2574.0 s | 7 of 414 | 0 of 6 |
+| interface-only | 0.30 | 0.39 | 1117.6 of 2574.0 s | - | 0 of 6 |
 
 

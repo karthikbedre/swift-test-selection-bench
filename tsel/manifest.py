@@ -59,6 +59,22 @@ def _dep_refs(node: Node, constants: dict[str, Node], depth: int = 0) -> list[tu
     return refs
 
 
+def _is_reference(call: Node) -> bool:
+    """`.target(name: "Core", condition: ...)` inside a `dependencies:` argument names a target, it does not
+    declare one. Read as a declaration it would replace the real target with one that depends on nothing."""
+    n = call.parent
+    while n is not None:
+        if n.type == "value_argument":
+            label = next((c for c in n.named_children if c.type == "value_argument_label"), None)
+            if label is not None and text(label) == "dependencies":
+                return True
+        elif n.type == "property_declaration":
+            # `let core: Target.Dependency = .target(name: "Core")` is a reference too
+            return "Dependency" in text(n).split("=", 1)[0]
+        n = n.parent
+    return False
+
+
 def package_from_manifest(source: str, pkg_dir: str) -> Package:
     tree = parse(source.encode())
     root = tree.root_node
@@ -82,7 +98,7 @@ def package_from_manifest(source: str, pkg_dir: str) -> Package:
         args = _args(n)
         if callee == "Package" and "name" in args:
             pkg_name = string_value(args["name"]) or pkg_name
-        elif callee in _TARGET_CALLS and "name" in args:
+        elif callee in _TARGET_CALLS and "name" in args and not _is_reference(n):
             name = string_value(args["name"])
             if not name:
                 continue
