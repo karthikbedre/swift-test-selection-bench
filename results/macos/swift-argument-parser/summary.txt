@@ -1,5 +1,6 @@
 real commits / mutants: 300 {'killed': 104, 'survived': 65, 'no-build': 5}
-zero-test targets: ['ArgumentParserExampleTests', 'ArgumentParserGenerateDoccReferenceTests', 'ArgumentParserGenerateManualTests', 'ArgumentParserPackageManagerTests', 'ArgumentParserToolInfoTests', 'ArgumentParserUnitTests']
+zero-test targets: []
+revisions with a harness error, not scored: 0
 run-all         commits=300 share=1.00 empty=0 test_s=4319/4319 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=0/104
 package-graph   commits=300 share=0.71 empty=58 test_s=3183/4319 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=2/104
     missed: false-to-true Examples/count-lines/CountLines.swift:27 killers=['ArgumentParserExampleTests', 'ArgumentParserGenerateDoccReferenceTests', 'ArgumentParserGenerateManualTests']

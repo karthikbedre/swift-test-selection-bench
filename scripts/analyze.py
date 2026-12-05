@@ -2,6 +2,10 @@ import json
 import re
 import sys
 from collections import defaultdict
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tsel.oracle import usable
 
 out = sys.argv[1]
 sels = [json.loads(l) for l in open(f"{out}/selections.jsonl")]
@@ -23,9 +27,12 @@ names = [n for n in ["run-all", "package-graph", "tree-sitter", "compiler-index"
 stat = {n: defaultdict(float) for n in names}
 mut_rows = []
 zero = set()
+harness_errors = set()   # revisions left out because listed tests did not run
 for row in sels:
     o = orc.get(row["head"])
-    if not o or any(b["code"] != 0 for b in o["build"].values()):
+    if o and any("harness_error" in e for e in o["targets"].values()):
+        harness_errors.add(row["head"])
+    if not usable(o):
         if row["kind"] == "mutant":
             mut_rows.append((row, "no-build"))
         continue
@@ -66,6 +73,7 @@ for row in sels:
 print("real commits / mutants:", sum(1 for r in sels if r["kind"] == "real"),
       {k: sum(1 for _, v in mut_rows if v == k) for k in ("killed", "survived", "no-build")})
 print("zero-test targets:", sorted(zero))
+print("revisions with a harness error, not scored:", len(harness_errors))
 for n in names:
     s = stat[n]
     c = s["commits"] or 1

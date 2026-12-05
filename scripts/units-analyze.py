@@ -18,6 +18,9 @@ import sys
 from collections import defaultdict
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from tsel.oracle import usable
+
 SHORT = {"run-all": "all", "package-graph": "graph", "tree-sitter": "tree-sitter", "compiler-index": "index",
          "interface-only": "interface-only", "hash-cache": "Bazel hash"}
 
@@ -50,7 +53,7 @@ def report(d: Path) -> list[str]:
     stat_unmatched = [0, 0]
     for head, r in sels.items():
         o = orc.get(head)
-        if not o or any(b["code"] != 0 for b in o["build"].values()):
+        if not usable(o):
             continue
         # classes the oracle reports but the source reader did not find are left out for every selector
         known = {(t, u) for t, us in r["units_total"].items() for u in us}

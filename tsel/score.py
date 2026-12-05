@@ -5,6 +5,8 @@ import csv
 import json
 from collections import defaultdict
 
+from .oracle import usable
+
 
 def _load(path: str) -> list[dict]:
     with open(path) as fh:
@@ -16,7 +18,7 @@ def score(selections_path: str, oracle_path: str, out_csv: str) -> dict:
     rows = []
     for rec in _load(selections_path):
         o = oracle.get(rec["head"])
-        if o is None:
+        if not usable(o):
             continue
         failing = {t for t, e in o["targets"].items() if e["code"] != 0 and not e.get("flaky")}
         all_secs = sum(e["seconds"] for e in o["targets"].values())
