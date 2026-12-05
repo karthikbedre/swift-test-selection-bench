@@ -23,5 +23,6 @@ def test_numbered_bazel_shards_map_to_their_swiftpm_target(tmp_path):
     graph = load_graph(str(repo), prefer_toolchain=False)
     name = sorted(graph.targets[t].name for t in graph.test_targets())[0]
     tests, unmapped = map_labels([f"//Tests:{name}_01", f"//Tests:{name}_11", "//:analyze"], graph)
+    assert map_labels([f"//Tests/{name}"], graph)[0] == tests
     assert {graph.targets[t].name for t in tests} == {name}
     assert unmapped == ["//:analyze"]

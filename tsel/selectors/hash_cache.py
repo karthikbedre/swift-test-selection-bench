@@ -47,7 +47,8 @@ def map_labels(labels: list[str], graph: Graph) -> tuple[set[str], list[str]]:
     by_name = {graph.targets[t].name: t for t in graph.test_targets()}
     tests, unmapped = set(), []
     for label in labels:
-        name = label.rsplit(":", 1)[-1]
+        # `//Tests/ExtraRulesTests` is short for `//Tests/ExtraRulesTests:ExtraRulesTests`
+        name = label.rsplit(":", 1)[-1] if ":" in label else label.rstrip("/").rsplit("/", 1)[-1]
         base = re.sub(r"_\d+$", "", name)
         if name in by_name or base in by_name:
             tests.add(by_name.get(name) or by_name[base])
