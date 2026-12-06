@@ -204,3 +204,20 @@ let package = Package(name: "P", targets: [
     assert set(pkg.targets) == {"Base", "Core", "Umbrella", "UmbrellaTests"}
     assert pkg.targets["Core"].dep_refs == [("byName", "Base")]
     assert ("target", "Core") in pkg.targets["UmbrellaTests"].dep_refs
+
+
+def test_a_target_in_source_folder_is_found(tmp_path):
+    """SwiftPM accepts Source/ as well as Sources/ for a target without a path (SwiftLint uses it)."""
+    import subprocess
+    from tsel.graph import load_graph
+    manifest = 'import PackageDescription\nlet package = Package(name: "P", targets: [\n    .target(name: "Core"),\n    .testTarget(name: "CoreTests", dependencies: ["Core"]),\n])\n'
+    (tmp_path / "Source" / "Core").mkdir(parents=True)
+    (tmp_path / "Source" / "Core" / "A.swift").write_text("public let a = 1\n")
+    (tmp_path / "Tests" / "CoreTests").mkdir(parents=True)
+    (tmp_path / "Package.swift").write_text(manifest)
+    subprocess.run(["git", "init", "-q"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "add", "-A"], cwd=tmp_path, check=True)
+    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "x"], cwd=tmp_path, check=True)
+    graph = load_graph(str(tmp_path), ["."], manifest_text={".": manifest}, rev="HEAD")
+    assert graph.owner_of("Source/Core/A.swift") == ".::Core"
+    assert graph.targets[".::CoreTests"].path == "Tests/CoreTests"

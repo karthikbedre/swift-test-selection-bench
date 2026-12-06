@@ -1,0 +1,15 @@
+{
+  "id": "T017",
+  "construct": "formatting-only edit in a line-sensitive file: #line captures a line number, so inserting a blank line changes behaviour though no token changes",
+  "edit": {
+    "file": "Sources/Core/Location.swift",
+    "find": "public let coreLine",
+    "replace": "\npublic let coreLine"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

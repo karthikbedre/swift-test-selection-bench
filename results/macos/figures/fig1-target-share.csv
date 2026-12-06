@@ -8,6 +8,15 @@ swift-nio,Compiler index,0.6369,100
 Hummingbird,Package graph,0.87,100
 Hummingbird,Tree-sitter,0.87,100
 Hummingbird,Compiler index,0.8475,100
+swift-syntax,Package graph,0.7812,100
+swift-syntax,Tree-sitter,0.7624,100
+swift-syntax,Compiler index,0.7388,100
+SwiftLint,Package graph,0.93,100
+SwiftLint,Tree-sitter,0.93,100
+SwiftLint,Compiler index,0.8694,100
+Vapor 4,Package graph,0.96,100
+Vapor 4,Tree-sitter,0.89,100
+Vapor 4,Compiler index,0.89,100
 Civitas,Package graph,0.708,28
 Civitas,Tree-sitter,0.5546,28
 Civitas,Compiler index,0.3739,28

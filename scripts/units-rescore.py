@@ -29,7 +29,7 @@ for r in rows:
     nonswift = [f for f in files.get(r["head"], []) if not f.endswith(".swift")]
     if not nonswift:
         continue
-    graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, r["head"], ["."]))
+    graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, r["head"], ["."]), rev=r["head"])
     owners = {graph.owner_of(f) for f in nonswift}
     for n, sel in r["selections"].items():
         for tid in sel["targets"]:

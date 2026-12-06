@@ -1,0 +1,15 @@
+{
+  "id": "T014",
+  "construct": "enum case added: a dependent's switch falls into @unknown default and CaseIterable gains a member, with no edit outside Core",
+  "edit": {
+    "file": "Sources/Core/Size.swift",
+    "find": "case small, large",
+    "replace": "case small, medium, large"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

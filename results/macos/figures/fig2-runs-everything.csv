@@ -8,6 +8,15 @@ swift-nio,File no target owns,13,100,0.13
 Hummingbird,Build setting or CI file,42,100,0.42
 Hummingbird,Package manifest,13,100,0.13
 Hummingbird,File no target owns,7,100,0.07
+swift-syntax,Build setting or CI file,12,100,0.12
+swift-syntax,Package manifest,4,100,0.04
+swift-syntax,File no target owns,2,100,0.02
+SwiftLint,Build setting or CI file,41,100,0.41
+SwiftLint,Package manifest,5,100,0.05
+SwiftLint,File no target owns,23,100,0.23
+Vapor 4,Build setting or CI file,23,100,0.23
+Vapor 4,Package manifest,14,100,0.14
+Vapor 4,File no target owns,0,100,0.0
 Civitas,Build setting or CI file,1,28,0.036
 Civitas,Package manifest,1,28,0.036
 Civitas,File no target owns,1,28,0.036

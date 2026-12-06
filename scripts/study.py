@@ -31,7 +31,7 @@ sel_fh = open(out / "selections.jsonl", "a")
 
 def select(base, head, kind, meta):
     changes = read_changes(repo, base, head)
-    graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, head, ["."]))
+    graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, head, ["."]), rev=head)
     row = {"base": base, "head": head, "kind": kind, **meta, "files": [f.path for f in changes.files],
            "test_targets": len(graph.test_targets()), "selections": {}}
     for n, s in insts.items():

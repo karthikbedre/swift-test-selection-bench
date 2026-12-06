@@ -2,4 +2,7 @@ subject,commits,test_time_saved_s_per_commit,index_build_s_per_commit,query_s_pe
 swift-argument-parser,300,4.63,1.72,0.23,2.67
 swift-nio,100,28.63,4.76,0.66,23.22
 Hummingbird,100,2.95,2.12,0.67,0.17
+swift-syntax,100,18.49,10.2,15.99,-7.7
+SwiftLint,100,4.49,5.62,1.23,-2.36
+Vapor 4,100,4.24,3.32,1.9,-0.97
 Civitas,28,20.19,5.6,0.23,14.36

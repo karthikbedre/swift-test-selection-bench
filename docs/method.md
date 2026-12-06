@@ -57,7 +57,7 @@ Each commit is compared with its first parent. Changed files are sorted into cla
    - Inside the changed target, a declaration that uses a changed name is itself changed, until nothing new is added.
    - Fallback to the package graph for: macro declarations and uses, any attribute that may generate code, custom operators and precedence groups, `@propertyWrapper`, `@resultBuilder`, `@dynamicMemberLookup`, `@dynamicCallable`, `@_exported`, changes under `#if`, top-level code and imports, line-sensitive files (`#line`, `#file`, `#function` and similar) for formatting-only edits, and parse errors that touch the changed declarations.
    - The answer is intersected with the package-graph answer.
-   - A variant runs the same rules on SwiftParser, with and without its name lookup, to separate parser mistakes from the limits of syntax alone.
+   - Planned and not run: the same rules on SwiftParser, to separate parser mistakes from the limits of syntax alone.
 5. **Compiler index.** Build the base revision with indexing on, map the changed lines to declarations exactly as the Tree-sitter selector does, look up their USRs in IndexStoreDB (`tools/index-query`), follow references inside the changed module to the declarations that contain them, map referring files to targets, apply the chain rule and intersect with the package graph. Changes under `#if` and declarations the index does not hold fall back to the package graph. Blind spots are recorded, not patched: implicit calls with no recorded reference (trap T001, where the plain index lookup skips the failing test), compiler-synthesized conformances and code outside the built configuration.
 
 6. **Interface-only (a deliberately unsafe variant).** Selects the changed target's own tests, and its dependents' tests only when a change touches a public or open declaration's signature. Body edits and private or internal declarations never reach dependents. It states the common intuition that only interface changes matter downstream, so its missed seeded bugs measure what that intuition costs.
@@ -131,9 +131,11 @@ The pilot charged the compiler index a full indexed build of the base revision f
 
 ## Safety oracles
 
-1. **Real failures.** From each subject's public CI history, find commits whose checks failed and a later commit passed. Re-run the failing commit locally with all tests to get the failing targets.
-2. **Seeded failures.** For each replayed commit, mutate only the files it changed (Muter on macOS) and record which tests kill each mutant. Add hand-written mutants at protocol defaults, coding keys, GraphQL fields and fixture keys. A selector is unsafe for a mutant when it skips every test that kills it.
-3. **Traps.** 30 to 45 small packages in `traps/`, each one Swift trap with one test that must be selected. Third-party selectors run on them as black boxes.
+1. **Real failures from CI history.** For each subject, every pull-request CI run in the studied period is read from the GitHub Actions API, one week at a time (the API returns at most 1,000 runs per query). A candidate is a commit at which a test job failed while the same job, on the same branch, passed at a later commit. Whole runs are not the unit, because some projects' runs almost never pass (swift-nio's nightly-toolchain and benchmark jobs fail routinely), and jobs for benchmarks, formatting, documentation, WebAssembly and nightly toolchains are left out. `scripts/ci-mine.py` collects them (lists in `results/macos/ci-failures/candidates/`) and `scripts/ci-failures.py` then fetches each failing commit, takes its merge base with the subject's main line as the base, as a pull request's checks see it, and runs the oracle at both. The change's real failures are the test targets that fail at the failing commit and pass at the base. A candidate whose failure does not reproduce on this Mac (often a Linux-only failure) is kept and labelled, and not scored. Pull requests against another branch are labelled and left out.
+2. **Seeded failures.** For each replayed commit, up to two mutants are placed on lines the commit changed, chosen with a fixed seed from twelve simple operators in `tsel/mutate.py` (comparison and boolean flips, plus or minus one, a changed string literal, a dropped negation). A mutant's killers are the test targets that fail with it and pass without it. A selector is unsafe for a mutant when it skips every killer. An established mutation tool was not used, so the operators are simpler than published mutation operator sets.
+Two open-source Swift selectors also run as black boxes: XcodeSelectiveTesting 0.16.1, given the same changed files as every other selector, and SwiftTestSelection (commit 153439c), which builds base and head and follows a function graph read from SIL. Both run on all traps. On the reproduced real failures, XcodeSelectiveTesting runs on every subject. SwiftTestSelection runs on swift-argument-parser only: there, on 7 reproduced failures, it hit a 30-minute limit on 4 and ran the whole suite on the other 3 after 13 to 17 minutes each, because a file that is not Swift changed. The larger subjects would mostly time out, so they were not run.
+
+3. **Traps.** Twenty small packages in `traps/`, each holding one Swift construct that hides a dependency from the text, one edit, and one test that must be selected. Each trap is checked first: its tests pass before the edit and the chosen test fails after it.
 
 Every failure is re-run twice; a test that passes on re-run is labelled flaky and excluded from misses.
 
@@ -151,7 +153,9 @@ Every subject is pinned to an end commit; replay takes the preceding first-paren
 - Few fail-then-pass commits exist in some subjects; traps cover constructs real history may not reach.
 - Tree-sitter grammar gaps (newer Swift syntax) cause parse-error fallbacks; the SwiftParser variant measures this directly.
 - Target-level build time is approximated from a full test build; per-target builds are measured on a sample.
-- Six subjects cannot represent every codebase; Civitas adds an iOS-style modular app, built for macOS with a one-file shim, and its edits are synthetic.
+- Six public subjects and one controlled app cannot represent every codebase. Civitas is built for macOS with a one-file shim, and its edits are synthetic.
+- One machine and one toolchain (Apple M6, Xcode 27.2, Swift 6.4.2). Two planned subjects were replaced or dropped because their pinned histories do not build with this toolchain (see `docs/subjects.md`).
+- Seeded bugs come from twelve simple operators, not an established mutation tool, and some subjects have few that any test catches.
 
 ## Worked example
 

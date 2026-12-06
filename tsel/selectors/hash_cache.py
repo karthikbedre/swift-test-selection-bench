@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import subprocess
 from pathlib import Path
@@ -38,6 +39,22 @@ def _has_bazel(repo: str, rev: str) -> bool:
         if subprocess.run(["git", "-C", repo, "cat-file", "-e", f"{rev}:{name}"], capture_output=True).returncode == 0:
             return True
     return False
+
+
+def map_labels(labels: list[str], graph: Graph) -> tuple[set[str], list[str]]:
+    """Bazel test labels to SwiftPM test targets, by name. A project may split one SwiftPM test target into
+    numbered Bazel shards (SwiftLint's GeneratedTests_01 to _11): a numbered name maps to its base name."""
+    by_name = {graph.targets[t].name: t for t in graph.test_targets()}
+    tests, unmapped = set(), []
+    for label in labels:
+        # `//Tests/ExtraRulesTests` is short for `//Tests/ExtraRulesTests:ExtraRulesTests`
+        name = label.rsplit(":", 1)[-1] if ":" in label else label.rstrip("/").rsplit("/", 1)[-1]
+        base = re.sub(r"_\d+$", "", name)
+        if name in by_name or base in by_name:
+            tests.add(by_name.get(name) or by_name[base])
+        else:
+            unmapped.append(label)
+    return tests, unmapped
 
 
 class HashCache(Selector):
@@ -73,13 +90,6 @@ class HashCache(Selector):
             return Selection(self.name, everything, all_tests=True,
                              rules=[f"target-determinator-failed:{r.stderr.strip().splitlines()[-1][:200] if r.stderr.strip() else r.returncode}"])
         labels = [l.strip() for l in r.stdout.splitlines() if l.startswith("//")]
-        by_name = {graph.targets[t].name: t for t in everything}
-        tests, unmapped = set(), []
-        for label in labels:
-            name = label.rsplit(":", 1)[-1]
-            if name in by_name:
-                tests.add(by_name[name])
-            else:
-                unmapped.append(label)
+        tests, unmapped = map_labels(labels, graph)
         rules = [f"bazel-affected:{len(labels)}"] + [f"unmapped:{u}" for u in unmapped]
         return Selection(self.name, tests, rules=rules)

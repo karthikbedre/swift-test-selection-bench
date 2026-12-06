@@ -1,0 +1,15 @@
+{
+  "id": "T012",
+  "construct": "@_exported import: Feature imports only Umbrella, which re-exports Core, so Feature's file has no import of the changed module",
+  "edit": {
+    "file": "Sources/Core/Tax.swift",
+    "find": "amount * 20 / 100",
+    "replace": "amount * 25 / 100"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

@@ -104,10 +104,11 @@ def package_from_manifest(source: str, pkg_dir: str) -> Package:
                 continue
             kind = _TARGET_CALLS[callee]
             sub = string_value(args["path"]) if "path" in args else None
+            explicit = sub is not None
             sub = sub or f"{DEFAULT_DIRS.get(kind, 'Sources')}/{name}"
             refs = _dep_refs(args["dependencies"], constants) if "dependencies" in args else []
             targets[name] = Target(id=_target_id(pkg_dir, name), name=name, package_dir=pkg_dir, kind=kind,
-                                   path=_join(pkg_dir, sub), dep_refs=refs)
+                                   path=_join(pkg_dir, sub), dep_refs=refs, explicit_path=explicit)
         elif callee in ("library", "executable") and "name" in args and "targets" in args:
             pname = string_value(args["name"])
             tnames = [string_value(c) for c in args["targets"].named_children if c.type == "line_string_literal"]
