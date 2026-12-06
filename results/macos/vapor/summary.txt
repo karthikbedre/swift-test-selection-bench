@@ -1,0 +1,8 @@
+real commits / mutants: 100 {'killed': 12, 'survived': 36, 'no-build': 1}
+zero-test targets: []
+revisions with a harness error, not scored: 0
+run-all         commits=100 share=1.00 empty=0 test_s=3576/3576 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=0/12
+package-graph   commits=100 share=0.96 empty=4 test_s=3412/3576 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=0/12
+tree-sitter     commits=100 share=0.89 empty=11 test_s=3151/3576 overhead_s=157 fallback_commits=14 real_missed=0 mutants_missed=0/12
+compiler-index  commits=100 share=0.89 empty=11 test_s=3151/3576 overhead_s=332 fallback_commits=8 real_missed=0 mutants_missed=0/12
+interface-only  commits=100 share=0.79 empty=21 test_s=2810/3576 overhead_s=2 fallback_commits=0 real_missed=0 mutants_missed=0/12
