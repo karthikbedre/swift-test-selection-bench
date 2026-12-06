@@ -83,6 +83,8 @@ def main() -> None:
     wanted = set(sys.argv[2:])
     traps = sorted(p.parent for p in (ROOT / "traps").glob("T*/trap.json"))
     rows = []
+    if wanted and (out / "traps.jsonl").exists():   # rerunning some traps keeps the others' results
+        rows = [r for r in map(json.loads, open(out / "traps.jsonl")) if r["id"] not in wanted]
     with tempfile.TemporaryDirectory(prefix="tsel-traps-") as tmp:
         for t in traps:
             if wanted and t.name.split("-")[0] not in wanted:
@@ -93,7 +95,8 @@ def main() -> None:
                              for n, s in row["selectors"].items())
             print(f"{row['id']} valid={row['valid']} {marks}", flush=True)
             # written after every trap, so a crash keeps the traps already run
-            (out / "traps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            ordered = sorted(rows, key=lambda r: r["id"])
+            (out / "traps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in ordered))
 
 
 if __name__ == "__main__":
