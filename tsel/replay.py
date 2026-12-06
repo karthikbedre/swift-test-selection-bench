@@ -76,7 +76,7 @@ def replay(repo: str, end: str, count: int, selectors: list[str], out_path: str,
     with open(out_path, "w") as fh:
         for base, head in zip(revs, revs[1:]):
             changes = read_changes(repo, base, head)
-            graph = load_graph(repo, package_dirs, manifest_text=manifests_at(repo, head, package_dirs))
+            graph = load_graph(repo, package_dirs, manifest_text=manifests_at(repo, head, package_dirs), rev=head)
             row = {"base": base, "head": head, "files": [f.path for f in changes.files],
                    "test_targets": len(graph.test_targets()), "graph_approximate": graph.approximate,
                    "selections": {}}

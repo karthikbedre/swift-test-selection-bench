@@ -75,7 +75,7 @@ for line in open(cands):
             row["failing_targets"] = new
             row["reproduced"] = bool(new)
             changes = read_changes(repo, base, sha)
-            graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, sha, ["."]))
+            graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, sha, ["."]), rev=sha)
             names = sys.argv[4:] or ["run-all", "package-graph", "tree-sitter", "compiler-index", "interface-only"] + (
                 ["hash-cache"] if _has_bazel(repo, sha) else [])
             row["files"] = [f.path for f in changes.files]
