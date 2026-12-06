@@ -216,12 +216,15 @@ def ci_failures(root: Path) -> list[str]:
         for x in rep:
             fail = set(x["failing_targets"])
             for n, sel in x["selections"].items():
-                m = misses.setdefault(n, [0, 0])
+                m = misses.setdefault(n, [0, 0, 0])
+                if any(r.startswith(("tool-timeout", "tool-failed", "tool-output", "no-tool")) for r in sel["rules"]):
+                    m[2] += 1          # the tool gave no answer: neither a catch nor a miss
+                    continue
                 m[0] += 1
                 m[1] += 1 if fail - set(sel["tests"]) else 0
     out += ["", "Reproduced failures a selector would have let through (it skipped at least one failing test target):", "",
-            "| Selector | Reproduced failures | Missed |", "|---|---|---|"]
-    out += [f"| {SHORT.get(n, n)} | {v[0]} | {v[1]} |" for n, v in sorted(misses.items(), key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)]
+            "| Selector | Reproduced failures answered | Missed | Tool gave no answer (timeout or error) |", "|---|---|---|---|"]
+    out += [f"| {SHORT.get(n, n)} | {v[0]} | {v[1]} | {v[2]} |" for n, v in sorted(misses.items(), key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)]
     return out
 
 
