@@ -25,6 +25,10 @@ from ..graph import Graph
 from .base import Selection, Selector
 
 
+# it builds base and head in full, about 15 to 20 minutes per change on swift-argument-parser
+TIMEOUT = int(os.environ.get("TSEL_STI_TIMEOUT", "1800"))
+
+
 def _tool(env: str, name: str) -> str | None:
     if os.environ.get(env):
         return os.environ[env]
@@ -91,8 +95,11 @@ class SwiftTestImpact(_HeadCheckout):
         if tool is None:
             return Selection(self.name, graph.test_targets(), all_tests=True, rules=["no-tool"])
         wt = self.checkout(changes.repo, changes.head)
-        r = subprocess.run([tool, "select", "--base", changes.base, "--head", changes.head, "--package-path", ".",
-                            "--format", "json"], cwd=wt, capture_output=True, text=True)
+        try:
+            r = subprocess.run([tool, "select", "--base", changes.base, "--head", changes.head, "--package-path", ".",
+                                "--format", "json"], cwd=wt, capture_output=True, text=True, timeout=TIMEOUT)
+        except subprocess.TimeoutExpired:
+            return Selection(self.name, graph.test_targets(), all_tests=True, rules=[f"tool-timeout:{TIMEOUT}s"])
         if r.returncode != 0:
             return Selection(self.name, graph.test_targets(), all_tests=True, rules=[f"tool-failed:{_last(r.stderr)}"])
         try:
