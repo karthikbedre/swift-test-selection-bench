@@ -1,0 +1,13 @@
+subject,bazel_build,selector,mean_share_of_test_targets,commits,test_targets_left_out
+swift-argument-parser,generated,Package graph,0.7119,300,0
+swift-argument-parser,generated,Bazel hash,0.5109,300,0
+swift-nio,generated,Package graph,0.7,100,0
+swift-nio,generated,Bazel hash,0.4363,100,0
+Hummingbird,generated,Package graph,0.87,100,0
+Hummingbird,generated,Bazel hash,0.3325,100,0
+swift-syntax,own build,Package graph,0.7812,100,1
+swift-syntax,own build,Bazel hash,0.6312,100,1
+SwiftLint,own build,Package graph,0.93,100,0
+SwiftLint,own build,Bazel hash,0.4213,100,0
+Civitas,own build,Package graph,0.708,28,0
+Civitas,own build,Bazel hash,0.6008,28,0
