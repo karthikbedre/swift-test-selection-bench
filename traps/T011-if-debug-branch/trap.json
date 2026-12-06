@@ -1,0 +1,15 @@
+{
+  "id": "T011",
+  "construct": "conditional compilation: the edit sits in the branch active in debug and test builds only, so a reader that ignores configuration cannot tell whether it matters",
+  "edit": {
+    "file": "Sources/Core/Mode.swift",
+    "find": "return \"debug\"",
+    "replace": "return \"development\""
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

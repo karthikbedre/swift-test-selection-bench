@@ -1,0 +1,15 @@
+{
+  "id": "T006",
+  "construct": "property wrapper: the setter of wrappedValue in Core runs on every assignment to a wrapped property in Feature, which never spells wrappedValue",
+  "edit": {
+    "file": "Sources/Core/Clamped.swift",
+    "find": "min(max(newValue, 0), 10)",
+    "replace": "min(max(newValue, 0), 100)"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

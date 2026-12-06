@@ -1,0 +1,15 @@
+{
+  "id": "T018",
+  "construct": "@dynamicMemberLookup: Feature writes settings.theme, which the compiler turns into a call to subscript(dynamicMember:) in Core",
+  "edit": {
+    "file": "Sources/Core/Settings.swift",
+    "find": "?? \"none\"",
+    "replace": "?? \"unset\""
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}
