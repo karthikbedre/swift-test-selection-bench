@@ -23,7 +23,8 @@ ORDER = ["run-all", "package-graph", "tree-sitter", "compiler-index", "interface
          "bazel-rdeps"]
 SHORT = {"run-all": "all", "package-graph": "graph", "tree-sitter": "tree-sitter", "compiler-index": "index",
          "interface-only": "interface-only", "hash-cache": "Bazel hash",
-         "hash-cache-generated": "Bazel hash (generated)", "bazel-rdeps": "Bazel rdeps (generated)"}
+         "hash-cache-generated": "Bazel hash (generated)", "bazel-rdeps": "Bazel rdeps (generated)",
+         "xcode-selective-testing": "XcodeSelectiveTesting", "swift-test-impact": "SwiftTestSelection"}
 
 
 def load(path: Path) -> list[dict]:
@@ -197,6 +198,33 @@ def traps(rows: list[dict]) -> list[str]:
     return out
 
 
+def ci_failures(root: Path) -> list[str]:
+    """Real failures from CI history: how many reproduced here, and which selectors would have skipped them."""
+    subjects = sorted(d for d in root.iterdir() if (d / "ci-selections.jsonl").exists()) if root.exists() else []
+    if not subjects:
+        return []
+    out = ["| Subject | Candidates | Reproduced | Did not reproduce | Did not build here | Other branch | " +
+           "Failing test targets in reproduced cases |", "|---|---|---|---|---|---|---|"]
+    misses: dict[str, list[int]] = {}
+    for d in subjects:
+        rows = load(d / "ci-selections.jsonl")
+        rep = [x for x in rows if x["reproduced"]]
+        skipped = Counter(x.get("skipped") for x in rows if x.get("skipped"))
+        out.append(f"| {d.name} | {len(rows)} | {len(rep)} | {sum(1 for x in rows if not x['reproduced'] and not x.get('skipped'))} "
+                   f"| {skipped.get('did not build here', 0)} | {skipped.get('branch is not based on the studied main line', 0)} "
+                   f"| {sum(len(x['failing_targets']) for x in rep)} |")
+        for x in rep:
+            fail = set(x["failing_targets"])
+            for n, sel in x["selections"].items():
+                m = misses.setdefault(n, [0, 0])
+                m[0] += 1
+                m[1] += 1 if fail - set(sel["tests"]) else 0
+    out += ["", "Reproduced failures a selector would have let through (it skipped at least one failing test target):", "",
+            "| Selector | Reproduced failures | Missed |", "|---|---|---|"]
+    out += [f"| {SHORT.get(n, n)} | {v[0]} | {v[1]} |" for n, v in sorted(misses.items(), key=lambda kv: ORDER.index(kv[0]) if kv[0] in ORDER else 99)]
+    return out
+
+
 def main() -> None:
     root = Path(sys.argv[1])
     runs = [Run(d) for d in sorted(root.iterdir()) if (d / "selections.jsonl").exists()]
@@ -229,6 +257,12 @@ def main() -> None:
             out += ["## Civitas edit catalogue (H1, H2, H2b, H3, H7, H8)", "",
                     "Test targets selected per edit (17 in all). Bazel and SwiftPM columns come from the rebuild study: "
                     "modules that recompiled, and Bazel test targets that ran rather than came from cache.", "", *rows, ""]
+    rows = ci_failures(root / "ci-failures")
+    if rows:
+        out += ["## Real failures from CI history", "",
+                "Pull-request commits whose CI test job failed and later passed on the same branch, replayed on this "
+                "machine. A failure counts when a test target fails at the commit and passes at its merge base with "
+                "the main line. See docs/method.md.", "", *rows, ""]
     rows = traps(trap_rows)
     if rows:
         out += ["## Traps (H9)", "", *rows, ""]
