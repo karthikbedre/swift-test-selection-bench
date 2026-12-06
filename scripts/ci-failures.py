@@ -35,7 +35,7 @@ subjects = {s["name"]: s for s in json.load(open(Path(__file__).resolve().parent
 end = subjects[Path(repo).name]["end_commit"]
 # a pull request against another branch (Vapor 5 on main, when the subject is Vapor 4) would get an ancient
 # merge base, so only bases on the subject's own recent main line count
-line = set(subprocess.run(["git", "-C", repo, "rev-list", "--first-parent", "--max-count=600", end],
+main_line = set(subprocess.run(["git", "-C", repo, "rev-list", "--first-parent", "--max-count=600", end],
                           capture_output=True, text=True).stdout.split())
 done = set()
 if (out / "ci-selections.jsonl").exists():
@@ -62,7 +62,7 @@ for line in open(cands):
     base = git("merge-base", sha, end).stdout.strip()
     if git("cat-file", "-e", f"{sha}^{{commit}}").returncode != 0:
         row["skipped"] = "commit not fetchable"
-    elif base not in line:
+    elif base not in main_line:
         row["skipped"] = "branch is not based on the studied main line"
     else:
         row["base"] = base
