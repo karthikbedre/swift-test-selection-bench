@@ -92,7 +92,8 @@ def main() -> None:
             marks = " ".join(f"{n}={'safe' if s['safe'] else 'MISS'}{'' if s['precise'] else '(wide)'}"
                              for n, s in row["selectors"].items())
             print(f"{row['id']} valid={row['valid']} {marks}", flush=True)
-    (out / "traps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
+            # written after every trap, so a crash keeps the traps already run
+            (out / "traps.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
 
 
 if __name__ == "__main__":
