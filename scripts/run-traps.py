@@ -24,7 +24,7 @@ from tsel.graph import load_graph
 from tsel.oracle import run_oracle
 from tsel.selectors import SELECTORS
 
-NAMES = ["package-graph", "tree-sitter", "compiler-index", "interface-only"]
+NAMES = ["package-graph", "tree-sitter", "compiler-index", "interface-only", "xcode-selective-testing", "swift-test-impact"]
 GIT = ["-c", "user.name=trap", "-c", "user.email=trap@example.invalid"]
 
 
