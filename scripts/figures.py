@@ -11,6 +11,7 @@ Needs matplotlib (pip install -e '.[figures]'). Writes 300 dpi PNGs:
 4. fig4-civitas-edits      test targets selected for each Civitas edit, per selector
 5. fig5-rebuild-rerun      Swift modules Bazel recompiled and tests it reran, for each Civitas edit
 6. fig6-class-time         class test time selected relative to the package graph (test-class pass)
+7. fig7-bazel-share        Bazel input hashing against the package graph, per subject and whose Bazel build
 
 Colours follow the selector in every figure: package graph, Tree-sitter, compiler index, Bazel hash and
 interface-only take the first five slots of a fixed categorical palette, in that order.
@@ -34,8 +35,17 @@ import matplotlib.pyplot as plt  # noqa: E402
 
 HERE = Path(__file__).resolve().parent
 SUBJECTS = [("swift-argument-parser", "swift-argument-parser"), ("swift-nio", "swift-nio"),
-            ("hummingbird", "Hummingbird"), ("civitas", "Civitas")]
-PUBLIC = SUBJECTS[:3]
+            ("hummingbird", "Hummingbird"), ("swift-syntax", "swift-syntax"), ("swiftlint", "SwiftLint"),
+            ("vapor", "Vapor 4"), ("civitas", "Civitas")]
+PUBLIC = SUBJECTS[:6]
+CLASS_SUBJECTS = [("swift-argument-parser", "swift-argument-parser"), ("swift-nio", "swift-nio"),
+                  ("hummingbird", "Hummingbird"), ("vapor", "Vapor 4")]
+# Bazel per subject: the selector that ran and whose build it was. swift-syntax's own build has no target for
+# PerformanceTest, so both shares there are taken over the 16 test targets it declares.
+BAZEL = {"swift-argument-parser": ("hash-cache-generated", "generated"), "swift-nio": ("hash-cache-generated", "generated"),
+         "hummingbird": ("hash-cache-generated", "generated"), "swift-syntax": ("hash-cache", "own build"),
+         "swiftlint": ("hash-cache", "own build"), "civitas": ("hash-cache", "own build")}
+NOT_IN_BAZEL = {"swift-syntax": {".::PerformanceTest"}}
 COLOR = {"package-graph": "#2a78d6", "tree-sitter": "#eb6834", "compiler-index": "#1baf7a",
          "hash-cache": "#eda100", "interface-only": "#e87ba4"}
 NAME = {"package-graph": "Package graph", "tree-sitter": "Tree-sitter", "compiler-index": "Compiler index",
@@ -95,7 +105,7 @@ def fig1(root: Path, out: Path) -> None:
             rows.append([label, NAME[s], share, len(reals)])
     write_csv(out / "fig1-target-share.csv", ["subject", "selector", "mean_share_of_test_targets", "commits"],
               [[a, b, round(c, 4), d] for a, b, c, d in rows])
-    fig, ax = plt.subplots(figsize=(6.2, 3.2))
+    fig, ax = plt.subplots(figsize=(6.2, 0.75 * len(SUBJECTS) + 0.6))
     h = 0.24
     for i, s in enumerate(sels):
         ys = [k + (i - 1) * (h + 0.02) for k in range(len(SUBJECTS))]
@@ -128,7 +138,7 @@ def fig2(root: Path, out: Path) -> None:
         for k, name in order:
             rows.append([label, name, c[k], len(reals), round(c[k] / len(reals), 3)])
     write_csv(out / "fig2-runs-everything.csv", ["subject", "reason", "commits", "total_commits", "share"], rows)
-    fig, ax = plt.subplots(figsize=(6.2, 2.4))
+    fig, ax = plt.subplots(figsize=(6.2, 0.4 * len(SUBJECTS) + 0.6))
     totals = []
     for k, (key, label) in enumerate(SUBJECTS):
         share = sum(r[4] for r in rows if r[0] == label)
@@ -241,7 +251,7 @@ def fig5(root: Path, out: Path) -> None:
 def fig6(root: Path, out: Path) -> None:
     sels = ["tree-sitter", "compiler-index"]
     rows = []
-    for key, label in PUBLIC:
+    for key, label in CLASS_SUBJECTS:
         d = root / f"{key}-classes"
         sel_rows = {json.loads(l)["head"]: json.loads(l) for l in open(d / "units-selections.jsonl")}
         orc = {json.loads(l)["rev"]: json.loads(l) for l in open(d / "units-oracle.jsonl")}
@@ -267,11 +277,11 @@ def fig6(root: Path, out: Path) -> None:
     h = 0.34
     for i, s in enumerate(sels):
         vals = [r[5] for r in rows if r[1] == NAME[s]]
-        ys = [k + (i - 0.5) * (h + 0.02) for k in range(len(PUBLIC))]
+        ys = [k + (i - 0.5) * (h + 0.02) for k in range(len(CLASS_SUBJECTS))]
         bars = ax.barh(ys, vals, height=h, color=COLOR[s], label=NAME[s])
         bar_labels(ax, bars, "{:.0%}")
     ax.axvline(1.0, color=COLOR["package-graph"], linewidth=1.2, label="Package graph (100%)")
-    ax.set_yticks(range(len(PUBLIC)), [label for _, label in PUBLIC])
+    ax.set_yticks(range(len(CLASS_SUBJECTS)), [label for _, label in CLASS_SUBJECTS])
     ax.invert_yaxis()
     ax.set_xlim(0, 1.15)
     ax.xaxis.set_major_formatter(matplotlib.ticker.PercentFormatter(1.0))
@@ -282,10 +292,45 @@ def fig6(root: Path, out: Path) -> None:
     plt.close(fig)
 
 
+def fig7(root: Path, out: Path) -> None:
+    """Bazel input hashing against the package graph, per subject, with whose Bazel build it was."""
+    rows = []
+    for key, label in SUBJECTS:
+        if key not in BAZEL:
+            continue
+        sel, kind = BAZEL[key]
+        run = report.Run(root / key)
+        reals = list(run.reals())
+        skip = NOT_IN_BAZEL.get(key, set())
+        for s in ("package-graph", sel):
+            share = sum(len(set(r["selections"][s]["tests"]) - skip) / max(len(set(o["targets"]) - skip), 1)
+                        for r, o in reals) / len(reals)
+            rows.append([label, kind, "Package graph" if s == "package-graph" else "Bazel hash", round(share, 4),
+                         len(reals), len(skip)])
+    write_csv(out / "fig7-bazel-share.csv", ["subject", "bazel_build", "selector", "mean_share_of_test_targets",
+                                              "commits", "test_targets_left_out"], rows)
+    labels = [f"{r[0]} ({r[1]})" for r in rows if r[2] == "Bazel hash"]
+    fig, ax = plt.subplots(figsize=(6.2, 0.6 * len(labels) + 0.6))
+    h = 0.36
+    for i, (name, color) in enumerate((("Package graph", COLOR["package-graph"]), ("Bazel hash", COLOR["hash-cache"]))):
+        vals = [r[3] for r in rows if r[2] == name]
+        ys = [k + (i - 0.5) * (h + 0.02) for k in range(len(labels))]
+        bars = ax.barh(ys, vals, height=h, color=color, label=name)
+        bar_labels(ax, bars, "{:.2f}")
+    ax.set_yticks(range(len(labels)), labels)
+    ax.invert_yaxis()
+    ax.set_xlim(0, 1.1)
+    ax.set_xlabel("Mean share of test targets selected per commit")
+    ax.grid(axis="y", visible=False)
+    ax.legend(loc="lower center", bbox_to_anchor=(0.5, 1.0), ncol=2, fontsize=8)
+    fig.savefig(out / "fig7-bazel-share.png")
+    plt.close(fig)
+
+
 def main() -> None:
     root, out = Path(sys.argv[1]), Path(sys.argv[2])
     out.mkdir(parents=True, exist_ok=True)
-    for f in (fig1, fig2, fig3, fig4, fig5, fig6):
+    for f in (fig1, fig2, fig3, fig4, fig5, fig6, fig7):
         f(root, out)
         print("wrote", f.__name__)
 

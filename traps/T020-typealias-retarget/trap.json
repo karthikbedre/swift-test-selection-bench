@@ -1,0 +1,15 @@
+{
+  "id": "T020",
+  "construct": "typealias retarget: Feature spells the alias, whose target type changes in Core",
+  "edit": {
+    "file": "Sources/Core/Identifier.swift",
+    "find": "typealias Identifier = Int",
+    "replace": "typealias Identifier = String"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

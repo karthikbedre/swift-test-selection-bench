@@ -1,0 +1,15 @@
+{
+  "id": "T019",
+  "construct": "associated type default: Feature's conformer never names Key, so the change in Core reaches it only through inference",
+  "edit": {
+    "file": "Sources/Core/Store.swift",
+    "find": "associatedtype Key = String",
+    "replace": "associatedtype Key = Int"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

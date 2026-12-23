@@ -6,10 +6,17 @@
       "url": "https://github.com/apple/swift-nio",
       "end_commit": "b440f7bae8894b5ec42e0f1842fcd77483ab3984",
       "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["linux", "macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
       "role": "deep graph with one central module (NIOCore): the shared-package case",
-      "dependency_pins": {"swift-system": "1.6.6"},
+      "dependency_pins": {
+        "swift-system": "1.6.6"
+      },
       "_pins_why": "swift-system 1.7.0 made FileType public; it clashes with NIOFS.FileType in NIOFSIntegrationTests, and swift-nio commits no Package.resolved",
       "toolchain": null
     },
@@ -18,8 +25,13 @@
       "url": "https://github.com/swiftlang/swift-syntax",
       "end_commit": "721d33a2c7f14683a1d648d704f9ef2b1780d9b1",
       "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["linux", "macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
       "role": "layered graph, no external dependencies, large generated sources",
       "toolchain": null
     },
@@ -28,8 +40,13 @@
       "url": "https://github.com/apple/swift-argument-parser",
       "end_commit": "d7b6cebecb27311771a3249275259edaccf61972",
       "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["linux", "macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
       "role": "small and fast; property wrappers and snapshot fixtures exercise fallbacks and resource rules",
       "toolchain": null
     },
@@ -38,38 +55,75 @@
       "url": "https://github.com/hummingbird-project/hummingbird",
       "end_commit": "5a550f27b0cf2407f3967ea9e5a3909b5be3fc94",
       "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["linux", "macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
       "role": "mid-size framework with a chain of feature modules",
       "toolchain": null
     },
     {
       "name": "vapor",
       "url": "https://github.com/vapor/vapor",
-      "end_commit": "e4a5b7050f5e9e5793be3ebdeb687eac92fd9965",
-      "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["linux", "macos"],
-      "role": "few large test targets: where finer than target-level selection should pay off",
-      "toolchain": null
+      "end_commit": "cf69b535b3d5ba6c50920d9470d304cfac409899",
+      "count": 100,
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "linux",
+        "macos"
+      ],
+      "role": "Vapor 4, one large test target: where finer than target-level selection should pay off",
+      "toolchain": null,
+      "branch": "vapor-4",
+      "_branch_why": "main is Vapor 5 alpha; with Swift 6.4.2 only its newest 14 commits build (older ones target macOS 26.2 and pin a dependency revision that needs macOS 27 APIs)"
     },
     {
       "name": "swift-composable-architecture",
       "url": "https://github.com/pointfreeco/swift-composable-architecture",
       "end_commit": "bf66bd83f3165fe4f5fdb9a6c99249276505723e",
       "count": 300,
-      "package_dirs": ["."],
-      "platforms": ["macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "macos"
+      ],
       "role": "macro-heavy iOS architecture library: measures how often syntax must fall back",
-      "toolchain": null
+      "toolchain": null,
+      "status": "dropped",
+      "_dropped_why": "with Swift 6.4.2 only the newest 20 commits before the end commit build (from 2026-06-08), mostly documentation changes; older ones fail on a main-actor key path the compiler now rejects"
+    },
+    {
+      "name": "swiftlint",
+      "url": "https://github.com/realm/SwiftLint",
+      "end_commit": "f5466bf609aff538b4df136243f3e9e55e71ff0d",
+      "count": 100,
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "macos"
+      ],
+      "role": "Bazel-native: its own maintained Bazel build beside Package.swift, so Bazel's selection uses the project's declared inputs",
+      "toolchain": null,
+      "_known_failure": "FrameworkTests fails detectSwiftVersion() in this environment at every commit (it does not know Swift 6.4.2); a failure already present at the base commit is not counted as a miss"
     },
     {
       "name": "civitas",
       "url": "local:scripts/make-civitas.py",
       "end_commit": "7f25fc0307c08ba759423d03986776c8ac276a84",
       "count": 28,
-      "package_dirs": ["."],
-      "platforms": ["macos"],
+      "package_dirs": [
+        "."
+      ],
+      "platforms": [
+        "macos"
+      ],
       "role": "controlled edit catalogue on a modular SwiftUI app (tree topology): one edit kind and module depth at a time",
       "toolchain": null
     },
@@ -79,15 +133,25 @@
       "end_commit": null,
       "count": 200,
       "package_dirs": [],
-      "platforms": ["macos"],
+      "platforms": [
+        "macos"
+      ],
       "role": "author's own open source sample app split into Swift packages: GraphQL, fixtures, Tuist hash caching",
       "toolchain": null
     }
   ],
   "alternates": [
-    {"name": "swift-openapi-generator", "url": "https://github.com/apple/swift-openapi-generator",
-     "end_commit": "fbf4512ebc69ccbca33aa3c5fa4393887e687b76", "why": "generated code and snapshot-style reference tests"},
-    {"name": "sourcekit-lsp", "url": "https://github.com/swiftlang/sourcekit-lsp",
-     "end_commit": "9eb7ea8c605948be8926fc9b5535a277dc7f0edf", "why": "13 test targets, but its manifest needs the toolchain loader and tests are slow"}
+    {
+      "name": "swift-openapi-generator",
+      "url": "https://github.com/apple/swift-openapi-generator",
+      "end_commit": "fbf4512ebc69ccbca33aa3c5fa4393887e687b76",
+      "why": "generated code and snapshot-style reference tests"
+    },
+    {
+      "name": "sourcekit-lsp",
+      "url": "https://github.com/swiftlang/sourcekit-lsp",
+      "end_commit": "9eb7ea8c605948be8926fc9b5535a277dc7f0edf",
+      "why": "13 test targets, but its manifest needs the toolchain loader and tests are slow"
+    }
   ]
 }

@@ -1,0 +1,15 @@
+{
+  "id": "T015",
+  "construct": "resource file: the JSON in Core is read through Bundle.module, so the change is in no Swift file at all",
+  "edit": {
+    "file": "Sources/Core/Resources/strings.json",
+    "find": "\"Welcome\"",
+    "replace": "\"Hello\""
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

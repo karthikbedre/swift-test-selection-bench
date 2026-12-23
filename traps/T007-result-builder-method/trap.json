@@ -1,0 +1,15 @@
+{
+  "id": "T007",
+  "construct": "result builder: buildBlock in Core is called by the compiler for every builder closure in Feature, and Feature never spells it",
+  "edit": {
+    "file": "Sources/Core/ListBuilder.swift",
+    "find": "parts }",
+    "replace": "Array(parts.reversed()) }"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

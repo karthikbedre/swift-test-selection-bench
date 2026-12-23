@@ -28,7 +28,7 @@ bad = 0
 try:
     for text, rev in seen.items():
         subprocess.run(["git", "-C", str(wt), "checkout", "--force", "--detach", rev], check=True, capture_output=True)
-        a = load_graph(repo, ["."], manifest_text={".": text})
+        a = load_graph(repo, ["."], manifest_text={".": text}, rev=rev)
         b = load_graph(str(wt), ["."])
         if b.approximate:
             print(rev[:8], "dump-package failed, not compared")

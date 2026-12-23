@@ -71,7 +71,7 @@ with open(out / "units-selections.jsonl", "a") as fh:
             continue
         t0 = time.time()
         changes = read_changes(repo, r["base"], r["head"])
-        graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, r["head"], ["."]))
+        graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, r["head"], ["."]), rev=r["head"])
         units_of: dict[str, TargetUnits] = {}
         for tid in graph.test_targets():
             tree = subprocess.run(["git", "-C", repo, "rev-parse", f"{r['head']}:{graph.targets[tid].path}"],

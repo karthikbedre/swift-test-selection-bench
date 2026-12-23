@@ -29,7 +29,7 @@ tmp = out / "selections.jsonl.new"
 with open(tmp, "w") as fh:
     for i, row in enumerate(rows):
         changes = read_changes(repo, row["base"], row["head"])
-        graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, row["head"], ["."]))
+        graph = load_graph(repo, ["."], manifest_text=manifests_at(repo, row["head"], ["."]), rev=row["head"])
         row["files"] = [f.path for f in changes.files]
         row["test_targets"] = len(graph.test_targets())
         for n, s in insts.items():

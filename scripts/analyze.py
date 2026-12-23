@@ -56,6 +56,10 @@ for row in sels:
                 s.setdefault("missed_list", [])
                 stat[n]["missed_list"].append(f"{row['op']} {row['path']}:{row['line']} killers={sorted(k.split('::')[1] for k in killers)}")
         continue
+    # a target that already fails at the base commit did not fail because of this change. Without a record
+    # of the base (the first commit of a run) that cannot be told, so such a commit is not scored for misses.
+    base_fails = failing(row["base"])
+    fails = fails - base_fails if base_fails is not None else set()
     all_secs = sum(e["seconds"] for e in o["targets"].values())
     for n in names:
         sel = row["selections"][n]

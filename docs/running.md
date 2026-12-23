@@ -104,7 +104,6 @@ scripts/units-analyze.py results/macos/*-classes
 
 ## Still to do
 
-- Mutation runs with Muter (macOS) on the files each commit changed.
 - Hash-based caching through Tuist on the sample app.
 - iOS simulator runs through `xcodebuild`, for Civitas as an iOS app.
 

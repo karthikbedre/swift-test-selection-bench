@@ -1,0 +1,15 @@
+{
+  "id": "T008",
+  "construct": "attached member macro: the member Feature's type gains is written by the macro implementation, a separate compiler plugin target that no source in Feature names",
+  "edit": {
+    "file": "Sources/CoreMacros/Macros.swift",
+    "find": "item-A",
+    "replace": "item-B"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

@@ -1,0 +1,15 @@
+{
+  "id": "T010",
+  "construct": "custom operator: Feature spells only the operator token, which name-based selection cannot read as a reference to the function",
+  "edit": {
+    "file": "Sources/Core/Join.swift",
+    "find": "lhs + \" \" + rhs",
+    "replace": "lhs + \"-\" + rhs"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

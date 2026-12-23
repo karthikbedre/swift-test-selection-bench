@@ -30,6 +30,7 @@ class Target:
     path: str            # directory relative to repo root
     dep_refs: list[tuple[str, str | None]] = field(default_factory=list)  # (kind, name) unresolved
     deps: set[str] = field(default_factory=set)                           # resolved target ids
+    explicit_path: bool = True   # False when the manifest gave no `path:` and the folder is SwiftPM's default
 
     @property
     def is_test(self) -> bool:
@@ -142,13 +143,14 @@ def package_from_dump(dump: dict, pkg_dir: str) -> Package:
     for t in dump.get("targets", []):
         kind = t.get("type", "regular")
         sub = t.get("path") or f"{DEFAULT_DIRS.get(kind, 'Sources')}/{t['name']}"
+        explicit = bool(t.get("path"))
         refs: list[tuple[str, str | None]] = []
         for d in t.get("dependencies", []):
             for key in ("byName", "target", "product"):
                 if key in d:
                     refs.append((key, d[key][0]))
         targets[t["name"]] = Target(id=_target_id(pkg_dir, t["name"]), name=t["name"], package_dir=pkg_dir,
-                                    kind=kind, path=_join(pkg_dir, sub), dep_refs=refs)
+                                    kind=kind, path=_join(pkg_dir, sub), dep_refs=refs, explicit_path=explicit)
     products = {p["name"]: list(p.get("targets", [])) for p in dump.get("products", [])}
     return Package(dir=pkg_dir, name=dump.get("name", pkg_dir), targets=targets, products=products)
 
@@ -165,12 +167,35 @@ def _dump_with_toolchain(repo: str, pkg_dir: str) -> dict | None:
         return None
 
 
+# SwiftPM looks for a target without a `path:` in these folders, in this order
+SEARCH_DIRS = {"test": ["Tests", "Sources", "Source", "src", "srcs"], "plugin": ["Plugins"]}
+SOURCE_DIRS = ["Sources", "Source", "src", "srcs"]
+
+
+def _resolve_default_paths(pkg: Package, repo: str, rev: str | None) -> None:
+    """Point each target without an explicit path at the default folder that holds it (SwiftLint uses Source/)."""
+    def exists(path: str) -> bool:
+        if rev is None:
+            return (Path(repo) / path).is_dir()
+        r = subprocess.run(["git", "-C", repo, "cat-file", "-t", f"{rev}:{path}"], capture_output=True, text=True)
+        return r.stdout.strip() == "tree"
+    for t in pkg.targets.values():
+        if t.explicit_path or exists(t.path):
+            continue
+        for d in SEARCH_DIRS.get(t.kind, SOURCE_DIRS):
+            candidate = _join(pkg.dir, f"{d}/{t.name}")
+            if exists(candidate):
+                t.path = candidate
+                break
+
+
 def load_graph(repo: str, package_dirs: list[str] | None = None, prefer_toolchain: bool = True,
-               manifest_text: dict[str, str] | None = None) -> Graph:
+               manifest_text: dict[str, str] | None = None, rev: str | None = None) -> Graph:
     """Load every listed package (default: the root package only).
 
     `manifest_text` lets callers supply manifests for a revision that is not checked out
-    (the replay harness reads Package.swift from git), which forces the Tree-sitter loader.
+    (the replay harness reads Package.swift from git), which forces the Tree-sitter loader. Such callers pass
+    `rev` too, so default target folders are found in that revision.
     """
     from .manifest import package_from_manifest  # local import keeps tree-sitter optional for dump users
 
@@ -182,10 +207,12 @@ def load_graph(repo: str, package_dirs: list[str] | None = None, prefer_toolchai
             dump = _dump_with_toolchain(repo, pkg_dir)
         if dump is not None:
             packages.append(package_from_dump(dump, pkg_dir))
+            _resolve_default_paths(packages[-1], repo, rev)
             continue
         if manifest_text is not None and pkg_dir in manifest_text:
             text = manifest_text[pkg_dir]
         else:
             text = (Path(repo) / pkg_dir / "Package.swift").read_text()
         packages.append(package_from_manifest(text, pkg_dir))
+        _resolve_default_paths(packages[-1], repo, rev if manifest_text is not None else None)
     return Graph(repo, packages)

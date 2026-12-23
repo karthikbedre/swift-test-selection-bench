@@ -5,3 +5,5 @@ swift-nio,Tree-sitter,52,1684.9,1990.3,0.847
 swift-nio,Compiler index,52,1622.2,1990.3,0.815
 Hummingbird,Tree-sitter,28,3677.4,3919.4,0.938
 Hummingbird,Compiler index,28,3384.8,3919.4,0.864
+Vapor 4,Tree-sitter,59,1441.2,2009.3,0.717
+Vapor 4,Compiler index,59,1325.1,2009.3,0.659

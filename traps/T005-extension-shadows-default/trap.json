@@ -1,0 +1,15 @@
+{
+  "id": "T005",
+  "construct": "constrained protocol extension added in Core: it becomes a more specific default, so an unchanged conformer in Feature changes behaviour with no edit to Feature or to any declaration it names",
+  "edit": {
+    "file": "Sources/Core/Greeter.swift",
+    "find": "// more defaults go here\n",
+    "replace": "extension Greeter where Self: Named {\n    public func greet() -> String { \"hi, \\(name)\" }\n}\n"
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}

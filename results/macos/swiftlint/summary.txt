@@ -1,0 +1,23 @@
+real commits / mutants: 100 {'killed': 23, 'survived': 9, 'no-build': 0}
+zero-test targets: []
+revisions with a harness error, not scored: 0
+run-all         commits=100 share=1.00 empty=0 test_s=3812/3812 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=0/23
+package-graph   commits=100 share=0.93 empty=7 test_s=3542/3812 overhead_s=0 fallback_commits=0 real_missed=0 mutants_missed=0/23
+tree-sitter     commits=100 share=0.93 empty=7 test_s=3542/3812 overhead_s=164 fallback_commits=16 real_missed=0 mutants_missed=0/23
+compiler-index  commits=100 share=0.87 empty=7 test_s=3363/3812 overhead_s=562 fallback_commits=2 real_missed=0 mutants_missed=1/23
+    missed: false-to-true Source/SwiftLintBuiltInRules/Rules/RuleConfigurations/OpeningBraceConfiguration.swift:12 killers=['GeneratedTests']
+interface-only  commits=100 share=0.73 empty=18 test_s=2885/3812 overhead_s=6 fallback_commits=0 real_missed=0 mutants_missed=13/23
+    missed: string-literal Source/SwiftLintBuiltInRules/Rules/Style/ClosureSpacingRule.swift:48 killers=['GeneratedTests']
+    missed: string-literal Source/SwiftLintBuiltInRules/Rules/Style/ClosureSpacingRule.swift:57 killers=['GeneratedTests']
+    missed: true-to-false Source/SwiftLintBuiltInRules/Rules/Lint/UnownedVariableCaptureRule.swift:19 killers=['GeneratedTests']
+    missed: minus-one Source/SwiftLintBuiltInRules/Rules/Style/CollectionAlignmentRule.swift:40 killers=['BuiltInRulesTests', 'GeneratedTests']
+    missed: false-to-true Source/SwiftLintBuiltInRules/Rules/Lint/IdenticalOperandsRule.swift:101 killers=['GeneratedTests']
+    missed: eq-to-ne Source/SwiftLintBuiltInRules/Rules/Lint/IdenticalOperandsRule.swift:98 killers=['GeneratedTests']
+    missed: ne-to-eq Source/SwiftLintBuiltInRules/Rules/RuleConfigurations/NameConfiguration.swift:20 killers=['BuiltInRulesTests']
+    missed: false-to-true Source/SwiftLintBuiltInRules/Rules/RuleConfigurations/OpeningBraceConfiguration.swift:12 killers=['GeneratedTests']
+    missed: eq-to-ne Source/SwiftLintCore/Visitors/DeclaredIdentifiersTrackingVisitor.swift:243 killers=['GeneratedTests', 'IntegrationTests']
+    missed: ne-to-eq Source/SwiftLintBuiltInRules/Rules/Lint/OrphanedDocCommentRule.swift:154 killers=['GeneratedTests']
+    missed: eq-to-ne Source/SwiftLintBuiltInRules/Rules/Lint/OrphanedDocCommentRule.swift:114 killers=['GeneratedTests', 'IntegrationTests']
+    missed: eq-to-ne Source/SwiftLintBuiltInRules/Rules/Style/ControlStatementRule.swift:129 killers=['GeneratedTests']
+    missed: eq-to-ne Source/SwiftLintBuiltInRules/Rules/Style/ControlStatementRule.swift:125 killers=['GeneratedTests']
+hash-cache      commits=100 share=0.42 empty=57 test_s=1618/3812 overhead_s=671 fallback_commits=0 real_missed=0 mutants_missed=0/23

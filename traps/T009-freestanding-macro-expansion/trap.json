@@ -1,0 +1,15 @@
+{
+  "id": "T009",
+  "construct": "freestanding expression macro: the expansion in Feature is produced by the macro implementation at compile time",
+  "edit": {
+    "file": "Sources/CoreMacros/Macros.swift",
+    "find": "\"\\\"hello\\\"\"",
+    "replace": "\"\\\"hi\\\"\""
+  },
+  "must_select": [
+    "FeatureTests"
+  ],
+  "may_skip": [
+    "ReportsTests"
+  ]
+}
